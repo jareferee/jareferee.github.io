@@ -18,7 +18,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.11.29-c';
+  var VERSION = '2026.11.29-d';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey);
   // Unexpected client errors report themselves (135); five per page
@@ -655,7 +655,7 @@
       (function () {
         var sec = e.report ? evalSections(e.report) : null;
         var ta = '<div class="pad" style="padding-top:8px"><textarea id="evText" style="min-height:360px;font:inherit;width:100%;padding:12px;border:1px solid var(--muted);border-radius:8px;background:var(--surface);color:var(--ink)" placeholder="' + esc(t('evalEmpty')) + '"' + (canEdit ? '' : ' readonly') + '>' + esc(e.report || '') + '</textarea></div>';
-        if (!sec) return ta;
+        if (!sec) return canDraft ? '<details class="pad" style="padding-top:8px"><summary style="cursor:pointer;color:var(--muted);font-size:14px;font-weight:700">' + esc(t('evalWriteSelf')) + '</summary>' + ta + '</details>' : ta;
         EV.secs = sec.secs;
         var boxes = '<div class="pad hint" style="padding-top:0">' + esc(t('evalRefevalHint')) + '</div>' + sec.secs.map(function (s, i) {
           var own = s.name === 'STANDARDS CHECK';

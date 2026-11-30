@@ -4,6 +4,7 @@ window.LANG = {
   en: {
     appName: 'NAIA Championship Crew',
     crewBoardBtn: 'Open the crew board',
+    evalWriteSelf: 'Write it yourself instead',
     crewBoardHint: 'Games, crews and evaluations for the whole crew. No sign-in needed.',
     coachBelow: 'Referee coaches sign in below.',
     signinTitle: 'Sign in',
@@ -1388,6 +1389,7 @@ window.LANG = {
   es: {
     appName: 'Cuerpo Arbitral NAIA',
     crewBoardBtn: 'Abrir el panel del cuerpo arbitral',
+    evalWriteSelf: 'Escribirlo tú mismo',
     crewBoardHint: 'Partidos, equipos arbitrales y evaluaciones de todo el grupo. Sin iniciar sesión.',
     coachBelow: 'Los coaches de árbitros inician sesión abajo.',
     signinTitle: 'Iniciar sesión',
