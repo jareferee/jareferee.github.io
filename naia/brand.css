@@ -1,0 +1,43 @@
+/* brand.css · NAIA Womens Soccer National Championship · 2026-11-29
+   Loads after each page's own styles and recolors the shared tokens.
+   Deep championship navy and cool paper in place of Colorado's navy
+   and cream. Reds and golds already match the national palette. */
+
+/* ── Hub (app.css tokens) and Library (same names) ── */
+:root {
+  --bg: #F1F4F8; --line: #D5DCE6;
+  --navy: #003057; --count: #003057; --focus: #19477F;
+  --title: #003057; --c-hub: #003057;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #071527; --surface: #0E2C4F; --line: #1F3E60; --note: #0A2140;
+    --navy: #FFFFFF; --count: #F5C842; --title: #F5C842;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #071527; --surface: #0E2C4F; --line: #1F3E60; --note: #0A2140;
+  --navy: #FFFFFF; --count: #F5C842; --title: #F5C842;
+}
+
+/* ── Evaluator (its own token names; dark by default; body carries .ev) ── */
+body.ev {
+  --nv: #0E2C4F; --nv2: #0A2140;
+}
+body.ev:not(.light) {
+  --bg: #071527; --surface: #0E2C4F;
+}
+body.ev.light {
+  --bg: #F1F4F8; --fill2: #E7EDF4; --edge: #D5DCE6; --edge2: #BCC8D8; --nv3: #F1F4F8;
+}
+
+/* Library: the Colorado-only shelves stay home. */
+.filter-pill[data-cat="guide"], .filter-pill[data-cat="gameday"], .filter-pill[data-cat="career"],
+.filter-pill[data-cat="policy"], .filter-pill[data-cat="contacts"] { display: none !important; }
+
+/* Incident reports file through the Colorado backend; the Championship
+   uses its own match paperwork, so the button stays home too. */
+a[href^="incident.html"], a[href^="incident.html"] + .hint { display: none !important; }
+
+/* The Colorado sponsor card stays home. */
+.osicard { display: none !important; }

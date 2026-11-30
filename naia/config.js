@@ -1,0 +1,18 @@
+// config.js · NAIA Womens Soccer National Championship crew hub · the only file with settings in it
+//
+// Same database, same publishable key as the Colorado deployment. The org
+// line is what separates the two: row-level security filters everything
+// on the signed-in person's org, and every person here is org naia.
+// backend 'sandbox': no Apps Script behind this deployment. Everything
+// this hub needs runs straight against the database and Edge Functions.
+window.HUB = {
+  org: 'naia',
+  supabaseUrl: 'https://dtjnwdlzxzvwsccwcmkw.supabase.co',
+  publishableKey: 'sb_publishable_eH2WN0U_uZFDxAOXW6U1tg_JKwpbJAW',
+  backend: 'sandbox',
+  oldHub: '',
+  library: 'library.html',
+  hotline: '3035297718',
+  hotlineShown: '303-529-7718',
+  marks: { csa: 'assets/champ-mark.svg', program: 'assets/champ-mark.svg', ja: 'assets/jareferee-mark.png' }
+};
