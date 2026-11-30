@@ -1746,7 +1746,7 @@ function setLang(l) { LANG = l; try { localStorage.setItem('hub-lang', l); } cat
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-var EVAL_VERSION = '2026.11.30-c';
+var EVAL_VERSION = '2026.11.30-d';
 // College clock (HUB.clockMode 'college'): the big clock counts down and
 // stops when the referee stops it (the Pause button); there is no added
 // time, so the injury buttons stay hidden. Events are still stamped in
@@ -2088,9 +2088,12 @@ function renderClock() {
 }
 
 function clockStr() {
-  var s = cur(), hl = MD.hl || 45, hb = s.half === 1 ? 0 : hl, ns = hl * 60;
+  var s = cur(), hl = MD.hl || 45, otLen = OT.len || 10, hb, ns;
+  if (s.half === 3) { hb = hl * 2; ns = otLen * 60; }
+  else if (s.half === 4) { hb = hl * 2 + otLen; ns = otLen * 60; }
+  else { hb = s.half === 1 ? 0 : hl; ns = hl * 60; }
   if (s.secs <= ns) return "'" + String(hb + Math.floor(s.secs / 60));
-  return "'" + (hb + hl) + '+' + Math.floor((s.secs - ns) / 60);
+  return "'" + (hb + (s.half >= 3 ? otLen : hl)) + '+' + Math.floor((s.secs - ns) / 60);
 }
 
 function addInj() {
