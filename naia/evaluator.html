@@ -1746,7 +1746,7 @@ function setLang(l) { LANG = l; try { localStorage.setItem('hub-lang', l); } cat
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-var EVAL_VERSION = '2026.11.30-b';
+var EVAL_VERSION = '2026.11.30-c';
 // College clock (HUB.clockMode 'college'): the big clock counts down and
 // stops when the referee stops it (the Pause button); there is no added
 // time, so the injury buttons stay hidden. Events are still stamped in
@@ -4878,7 +4878,7 @@ checkResumeOnLoad();
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && DIRTY) push(); });
   async function push(complete) {
     if (!ME || !KEY || ME.previewing) return false;
-    var raw = null; try { raw = JSON.parse(localStorage.getItem('co_eval_v1') || 'null'); } catch (e) {}
+    var raw = null; try { raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
     if (!raw) return false;
     // Completion sticks: the PDF marks the session complete, and a later
     // hand save must not quietly downgrade it to in progress (found on
