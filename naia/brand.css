@@ -31,6 +31,10 @@ body.ev.light {
   --bg: #F1F4F8; --fill2: #E7EDF4; --edge: #D5DCE6; --edge2: #BCC8D8; --nv3: #F1F4F8;
 }
 
+/* No Library at the Championship: college rules differ, so every door
+   to it is closed and the page itself is gone. */
+a[href^="library.html"], [data-tab-library] { display: none !important; }
+
 /* Library: the Colorado-only shelves stay home. */
 .filter-pill[data-cat="guide"], .filter-pill[data-cat="gameday"], .filter-pill[data-cat="career"],
 .filter-pill[data-cat="policy"], .filter-pill[data-cat="contacts"] { display: none !important; }

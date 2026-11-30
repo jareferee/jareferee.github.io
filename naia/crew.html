@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F1F4F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#071527" media="(prefers-color-scheme: dark)">
+<title>NAIA Championship Crew Board</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* crew.html · NAIA Womens Soccer National Championship crew board · 2026-11-29
+   One open page for the whole crew: games, crews, evaluations, notes.
+   No sign-in. Everything on it comes from the naia_board() function. */
+:root {
+  --bg: #F1F4F8; --surface: #FFFFFF; --ink: #1B1F2A; --muted: #4A5060;
+  --line: #D5DCE6; --navy: #003057; --red: #C8102E; --gold: #8F6A10;
+  --green: #1E7B3A; --chipbg: #FFFFFF; --onnavy: #FFFFFF;
+  --disp: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #071527; --surface: #0E2C4F; --ink: #FFFFFF; --muted: #BFC9E0;
+    --line: #1F3E60; --navy: #FFFFFF; --gold: #F5C842; --green: #3DBA63;
+    --red: #E0607A; --chipbg: #0E2C4F;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); padding-bottom: 48px; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 16px; }
+.disp { font-family: var(--disp); font-style: italic; font-weight: 800; }
+.hdr { background: var(--surface); border-bottom: 3px solid var(--red); padding: 18px 0 14px; }
+.hdr .wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.logo-chip { background: #FFFFFF; border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; }
+.logo-chip img { display: block; height: 46px; width: auto; }
+.hdr h1 { font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 30px; line-height: 1.05; color: var(--navy); }
+.hdr .sub { color: var(--muted); font-size: 14px; }
+.hdr .tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.linkbtn { background: none; border: none; color: var(--gold); font: 700 14px var(--body); cursor: pointer; padding: 8px; }
+.bulletin { margin: 14px 0 0; background: var(--surface); border: 1.5px solid var(--gold); border-radius: 12px; padding: 12px 14px; }
+.bulletin b { display: block; }
+.bulletin .s { color: var(--muted); font-size: 14.5px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 4px; }
+.chip { border: 1.5px solid var(--line); background: var(--chipbg); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: 700 14px var(--body); cursor: pointer; }
+.chip.on { border-color: var(--navy); background: var(--navy); color: #FFFFFF; }
+@media (prefers-color-scheme: dark) { .chip.on { background: var(--gold); border-color: var(--gold); color: #1B1F2A; } }
+.day { font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 22px; color: var(--navy); margin: 22px 0 8px; }
+.game { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 10px 0; }
+.game.dim { opacity: .45; }
+.game .top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.game .ko { font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 20px; color: var(--gold); }
+.game .num { color: var(--muted); font-size: 13px; }
+.game .match { font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 24px; line-height: 1.1; margin: 2px 0 8px; }
+.crew { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 12px; }
+.crew .c { font-size: 14.5px; }
+.crew .r { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+.crew .c.hl { color: var(--gold); font-weight: 700; }
+.eval { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.eval .eh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.eval .who { font-weight: 700; }
+.pill { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 10px; border: 1.5px solid var(--line); color: var(--muted); }
+.pill.done { border-color: var(--green); color: var(--green); }
+.pill.draft { border-color: var(--gold); color: var(--gold); }
+.scores { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.scores b { color: var(--ink); }
+.rbtn { margin-top: 8px; background: none; border: 1.5px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 7px 14px; font: 700 13px var(--body); cursor: pointer; }
+.report { display: none; margin-top: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; white-space: pre-wrap; overflow-wrap: break-word; }
+.report.open { display: block; }
+.report hr { border: none; border-top: 1.5px solid var(--line); margin: 8px 0; }
+.sec { font-weight: 700; color: var(--navy); }
+.notes-h { font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 22px; color: var(--navy); margin: 26px 0 8px; }
+.note { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 8px 0; font-size: 14.5px; }
+.note .m { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+.empty { color: var(--muted); padding: 18px 2px; }
+.foot { margin-top: 30px; text-align: center; color: var(--muted); font-size: 12.5px; }
+.foot a { color: var(--muted); }
+.stamp { color: var(--muted); font-size: 12.5px; margin: 6px 0 0; }
+.msg { background: var(--surface); border: 1.5px solid var(--red); border-radius: 12px; padding: 12px 14px; margin: 16px 0; }
+</style>
+</head>
+<body>
+<div class="hdr"><div class="wrap">
+  <div class="logo-chip"><img src="assets/naia-logo.png" alt="NAIA"></div>
+  <div>
+    <h1 data-t="title">Championship Crew Board</h1>
+    <div class="sub" data-t="sub">Womens Soccer National Championship &middot; Decatur, Alabama</div>
+  </div>
+  <div class="tools">
+    <button class="linkbtn" id="refreshBtn" data-t="refresh">Refresh</button>
+    <button class="linkbtn" id="langBtn">Espa&ntilde;ol</button>
+  </div>
+</div></div>
+<div class="wrap">
+  <div id="bulletins"></div>
+  <div class="chips" id="chips"></div>
+  <div id="board"><div class="empty" data-t="loading">Loading the board...</div></div>
+  <div id="notesWrap"></div>
+  <div class="stamp" id="stamp"></div>
+  <div class="foot">v<span id="ver"></span> &middot; <a href="index.html" data-t="coachLink">Referee coach sign-in</a> &middot; <a href="https://jareferee.com" target="_blank" rel="noopener">Built with JAReferee</a></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+var CREW_VERSION = '2026.11.29-b';
+document.getElementById('ver').textContent = CREW_VERSION;
+var T = {
+  en: { title: 'Championship Crew Board', sub: 'Womens Soccer National Championship · Decatur, Alabama',
+    refresh: 'Refresh', loading: 'Loading the board...', everyone: 'Everyone',
+    coachLink: 'Referee coach sign-in', evalFor: 'Evaluation', inProgress: 'In progress',
+    complete: 'Complete', drafted: 'Report ready', read: 'Read the evaluation', hide: 'Hide the evaluation',
+    copy: 'Copy', copied: 'Copied', scores: 'Final scores', notesH: 'Coaching notes',
+    moreEvals: 'More evaluations', updated: 'Updated', noGames: 'No games on the board yet.',
+    offline: 'The board could not load. Check the connection and pull to refresh.',
+    ct: 'CT', roles: { cr: 'REFEREE', ar1: 'AR1', ar2: 'AR2', fourth: '4TH' } },
+  es: { title: 'Panel del Cuerpo Arbitral', sub: 'Campeonato Nacional Femenil de Futbol · Decatur, Alabama',
+    refresh: 'Actualizar', loading: 'Cargando el panel...', everyone: 'Todos',
+    coachLink: 'Acceso del coach de árbitros', evalFor: 'Evaluación', inProgress: 'En curso',
+    complete: 'Completa', drafted: 'Informe listo', read: 'Leer la evaluación', hide: 'Ocultar la evaluación',
+    copy: 'Copiar', copied: 'Copiado', scores: 'Calificaciones finales', notesH: 'Notas de coaching',
+    moreEvals: 'Más evaluaciones', updated: 'Actualizado', noGames: 'Aún no hay partidos en el panel.',
+    offline: 'El panel no pudo cargar. Revisa la conexión y actualiza.',
+    ct: 'CT', roles: { cr: 'ARBITRO', ar1: 'AR1', ar2: 'AR2', fourth: '4TO' } }
+};
+var LANG = 'en';
+try { LANG = localStorage.getItem('hub-lang') === 'es' ? 'es' : 'en'; } catch (e) {}
+function t(k) { return (T[LANG] && T[LANG][k]) || T.en[k] || k; }
+function applyT() {
+  document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t(el.getAttribute('data-t')); });
+  document.getElementById('langBtn').textContent = LANG === 'es' ? 'English' : 'Español';
+  document.documentElement.lang = LANG;
+}
+document.getElementById('langBtn').onclick = function () {
+  LANG = LANG === 'es' ? 'en' : 'es';
+  try { localStorage.setItem('hub-lang', LANG); } catch (e) {}
+  applyT(); render();
+};
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function key(n) { return String(n || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+
+var D = { games: [], evals: [], notes: [], bulletins: [] };
+var FILTER = '';
+try { FILTER = localStorage.getItem('naia-crew-filter') || ''; } catch (e) {}
+
+function dayLabel(d) {
+  var dt = new Date(d + 'T12:00:00');
+  return dt.toLocaleDateString(LANG === 'es' ? 'es-MX' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+}
+function koLabel(iso) {
+  try { return new Date(iso).toLocaleTimeString(LANG === 'es' ? 'es-MX' : 'en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }) + ' ' + t('ct'); }
+  catch (e) { return ''; }
+}
+function scoreLine(fs) {
+  if (!fs || typeof fs !== 'object') return '';
+  var lbl = { ref: 'REF', cr: 'REF', ar1: 'AR1', ar2: 'AR2', fourth: '4TH', '4th': '4TH' };
+  var ord = ['ref', 'cr', 'ar1', 'ar2', 'fourth', '4th'];
+  var parts = [];
+  Object.keys(fs).sort(function (a, b) {
+    var ia = ord.indexOf(a.toLowerCase()), ib = ord.indexOf(b.toLowerCase());
+    return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib);
+  }).forEach(function (k) {
+    var v = fs[k];
+    if (v == null || v === '' || typeof v === 'object') return;
+    parts.push((lbl[k.toLowerCase()] || k.toUpperCase()) + ' <b>' + esc(v) + '</b>');
+  });
+  return parts.join(' · ');
+}
+function reportHtml(txt) {
+  return String(txt || '').split('\n').map(function (ln) {
+    if (/^\s*=+\s*$/.test(ln)) return '<hr>';
+    if (/^[A-Z0-9][A-Z0-9 .,&\/'-]{3,48}$/.test(ln.trim()) && ln.trim() === ln.trim().toUpperCase() && /[A-Z]/.test(ln)) return '<span class="sec">' + esc(ln) + '</span>';
+    return esc(ln);
+  }).join('\n');
+}
+function evalCard(e) {
+  var st = e.report_at ? ['draft', t('drafted')] : (e.status === 'complete' ? ['done', t('complete')] : ['', t('inProgress')]);
+  var sc = scoreLine(e.final_scores);
+  return '<div class="eval" data-eval="' + e.id + '">' +
+    '<div class="eh"><span class="who">' + esc(t('evalFor')) + ' · ' + esc(e.ref_name || '') + '</span>' +
+    '<span class="pill ' + st[0] + '">' + esc(st[1]) + '</span></div>' +
+    (sc ? '<div class="scores">' + t('scores') + ': ' + sc + '</div>' : '') +
+    (e.report ? '<button class="rbtn" data-read="' + e.id + '">' + esc(t('read')) + '</button>' +
+      '<button class="rbtn" data-copy="' + e.id + '" style="display:none">' + esc(t('copy')) + '</button>' +
+      '<div class="report" id="rep-' + e.id + '">' + reportHtml(e.report) + '</div>' : '') +
+    '</div>';
+}
+function render() {
+  var board = document.getElementById('board');
+  var names = {};
+  D.games.forEach(function (g) { ['cr', 'ar1', 'ar2', 'fourth'].forEach(function (r) { if (g[r]) names[g[r].trim()] = 1; }); });
+  var list = Object.keys(names).sort(function (a, b) { return a.split(' ').pop().localeCompare(b.split(' ').pop()); });
+  document.getElementById('chips').innerHTML =
+    '<button class="chip' + (FILTER ? '' : ' on') + '" data-f="">' + esc(t('everyone')) + '</button>' +
+    list.map(function (n) { return '<button class="chip' + (key(FILTER) === key(n) ? ' on' : '') + '" data-f="' + esc(n) + '">' + esc(n.split(' ')[0]) + '</button>'; }).join('');
+  document.querySelectorAll('#chips .chip').forEach(function (b) {
+    b.onclick = function () { FILTER = b.getAttribute('data-f') || ''; try { localStorage.setItem('naia-crew-filter', FILTER); } catch (e) {} render(); };
+  });
+  document.getElementById('bulletins').innerHTML = (D.bulletins || []).map(function (a) {
+    return '<div class="bulletin"><b>' + esc(a.title || '') + '</b><span class="s">' + esc(a.body || '') + '</span></div>';
+  }).join('');
+  var byGame = {};
+  (D.evals || []).forEach(function (e) { if (e.game_id) (byGame[e.game_id] = byGame[e.game_id] || []).push(e); });
+  var html = '', lastDay = '';
+  var fkey = key(FILTER);
+  if (!D.games.length) html = '<div class="empty">' + esc(t('noGames')) + '</div>';
+  D.games.forEach(function (g) {
+    if (g.date !== lastDay) { lastDay = g.date; html += '<div class="day">' + esc(dayLabel(g.date)) + '</div>'; }
+    var mine = !fkey || ['cr', 'ar1', 'ar2', 'fourth'].some(function (r) { return key(g[r]) === fkey; });
+    var crew = ['cr', 'ar1', 'ar2', 'fourth'].map(function (r) {
+      return '<div class="c' + (fkey && key(g[r]) === fkey ? ' hl' : '') + '"><span class="r">' + t('roles')[r] + '</span><br>' + esc(g[r] || '') + '</div>';
+    }).join('');
+    var evs = (byGame[g.game_id] || []).filter(function (e) { return !fkey || key(e.ref_name) === fkey; });
+    html += '<div class="game' + (mine ? '' : ' dim') + '">' +
+      '<div class="top"><span class="ko">' + esc(koLabel(g.kickoff)) + '</span><span class="num">' + esc(g.game_num || '') + '</span></div>' +
+      '<div class="match">' + esc(g.home || '') + ' v ' + esc(g.away || '') + '</div>' +
+      '<div class="crew">' + crew + '</div>' +
+      evs.map(evalCard).join('') + '</div>';
+  });
+  var loose = (D.evals || []).filter(function (e) { return !e.game_id && (!fkey || key(e.ref_name) === fkey); });
+  if (loose.length) html += '<div class="day">' + esc(t('moreEvals')) + '</div>' + loose.map(function (e) { return '<div class="game">' + evalCard(e) + '</div>'; }).join('');
+  board.innerHTML = html;
+  var notes = (D.notes || []).filter(function (n) { return !fkey || key(n.ref_name) === fkey; });
+  document.getElementById('notesWrap').innerHTML = notes.length ?
+    '<div class="notes-h">' + esc(t('notesH')) + '</div>' + notes.map(function (n) {
+      return '<div class="note"><b>' + esc(n.ref_name || '') + '</b> · ' + esc(n.note || '') + '<div class="m">' + esc(n.date || '') + (n.observer ? ' · ' + esc(n.observer) : '') + '</div></div>';
+    }).join('') : '';
+  board.querySelectorAll('[data-read]').forEach(function (b) {
+    b.onclick = function () {
+      var id = b.getAttribute('data-read'), rep = document.getElementById('rep-' + id);
+      var open = rep.classList.toggle('open');
+      b.textContent = open ? t('hide') : t('read');
+      var cb = board.querySelector('[data-copy="' + id + '"]'); if (cb) cb.style.display = open ? '' : 'none';
+    };
+  });
+  board.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.onclick = function () {
+      var rep = document.getElementById('rep-' + b.getAttribute('data-copy'));
+      try { navigator.clipboard.writeText(rep.textContent); b.textContent = t('copied'); setTimeout(function () { b.textContent = t('copy'); }, 1500); } catch (e) {}
+    };
+  });
+}
+var sb = null;
+async function load() {
+  if (!sb) return;
+  try {
+    var r = await sb.rpc('naia_board');
+    if (r.error) throw r.error;
+    D = r.data || D;
+    render();
+    document.getElementById('stamp').textContent = t('updated') + ' ' + new Date().toLocaleTimeString(LANG === 'es' ? 'es-MX' : 'en-US', { hour: 'numeric', minute: '2-digit' });
+  } catch (e) {
+    if (!D.games.length) document.getElementById('board').innerHTML = '<div class="msg">' + esc(t('offline')) + '</div>';
+  }
+}
+applyT();
+if (window.supabase && window.HUB) {
+  sb = window.supabase.createClient(HUB.supabaseUrl, HUB.publishableKey);
+  load();
+  setInterval(load, 90000);
+  document.getElementById('refreshBtn').onclick = load;
+} else {
+  document.getElementById('board').innerHTML = '<div class="msg">' + esc(t('offline')) + '</div>';
+}
+</script>
+</body>
+</html>

@@ -11,7 +11,7 @@ window.HUB = {
   publishableKey: 'sb_publishable_eH2WN0U_uZFDxAOXW6U1tg_JKwpbJAW',
   backend: 'sandbox',
   oldHub: '',
-  library: 'library.html',
+  library: '',
   hotline: '3035297718',
   hotlineShown: '303-529-7718',
   marks: { csa: 'assets/champ-mark.svg', program: 'assets/champ-mark.svg', ja: 'assets/jareferee-mark.png' }
