@@ -6,12 +6,14 @@
 // backend 'sandbox': no Apps Script behind this deployment. Everything
 // this hub needs runs straight against the database and Edge Functions.
 // tz: every kickoff displays in Central time, whatever the phone is set to.
+// clockMode college: the evaluator clock counts down and the referee stops it; no added time.
 window.HUB = {
   org: 'naia',
   supabaseUrl: 'https://dtjnwdlzxzvwsccwcmkw.supabase.co',
   publishableKey: 'sb_publishable_eH2WN0U_uZFDxAOXW6U1tg_JKwpbJAW',
   backend: 'sandbox',
   tz: 'America/Chicago',
+  clockMode: 'college',
   oldHub: '',
   library: '',
   hotline: '3035297718',
