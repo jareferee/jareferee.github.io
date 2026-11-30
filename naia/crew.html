@@ -101,12 +101,12 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
-var CREW_VERSION = '2026.11.29-b';
+var CREW_VERSION = '2026.11.30-a';
 document.getElementById('ver').textContent = CREW_VERSION;
 var T = {
   en: { title: 'Championship Crew Board', sub: 'Womens Soccer National Championship · Decatur, Alabama',
     refresh: 'Refresh', loading: 'Loading the board...', everyone: 'Everyone',
-    coachLink: 'Referee coach sign-in', evalFor: 'Evaluation', inProgress: 'In progress',
+    coachLink: 'Referee coach sign-in', evalFor: 'Evaluation', noteFor: 'Coach note', inProgress: 'In progress',
     complete: 'Complete', drafted: 'Report ready', read: 'Read the evaluation', hide: 'Hide the evaluation',
     copy: 'Copy', copied: 'Copied', scores: 'Final scores', notesH: 'Coaching notes',
     moreEvals: 'More evaluations', updated: 'Updated', noGames: 'No games on the board yet.',
@@ -114,7 +114,7 @@ var T = {
     ct: 'CT', roles: { cr: 'REFEREE', ar1: 'AR1', ar2: 'AR2', fourth: '4TH' } },
   es: { title: 'Panel del Cuerpo Arbitral', sub: 'Campeonato Nacional Femenil de Futbol · Decatur, Alabama',
     refresh: 'Actualizar', loading: 'Cargando el panel...', everyone: 'Todos',
-    coachLink: 'Acceso del coach de árbitros', evalFor: 'Evaluación', inProgress: 'En curso',
+    coachLink: 'Acceso del coach de árbitros', evalFor: 'Evaluación', noteFor: 'Nota del coach', inProgress: 'En curso',
     complete: 'Completa', drafted: 'Informe listo', read: 'Leer la evaluación', hide: 'Ocultar la evaluación',
     copy: 'Copiar', copied: 'Copiado', scores: 'Calificaciones finales', notesH: 'Notas de coaching',
     moreEvals: 'Más evaluaciones', updated: 'Actualizado', noGames: 'Aún no hay partidos en el panel.',
@@ -171,6 +171,11 @@ function reportHtml(txt) {
     return esc(ln);
   }).join('\n');
 }
+function noteCard(n) {
+  return '<div class="eval"><div class="eh"><span class="who">' + esc(t('noteFor')) + ' \u00b7 ' + esc(n.ref_name || '') + '</span></div>' +
+    '<div style="margin-top:4px;font-size:15px">' + esc(n.note || '') + '</div>' +
+    '<div class="scores">' + esc(n.observer || '') + (n.date ? ' \u00b7 ' + esc(n.date) : '') + '</div></div>';
+}
 function evalCard(e) {
   var st = e.report_at ? ['draft', t('drafted')] : (e.status === 'complete' ? ['done', t('complete')] : ['', t('inProgress')]);
   var sc = scoreLine(e.final_scores);
@@ -199,6 +204,8 @@ function render() {
   }).join('');
   var byGame = {};
   (D.evals || []).forEach(function (e) { if (e.game_id) (byGame[e.game_id] = byGame[e.game_id] || []).push(e); });
+  var byGameN = {};
+  (D.notes || []).forEach(function (n) { if (n.game_id) (byGameN[n.game_id] = byGameN[n.game_id] || []).push(n); });
   var html = '', lastDay = '';
   var fkey = key(FILTER);
   if (!D.games.length) html = '<div class="empty">' + esc(t('noGames')) + '</div>';
@@ -209,16 +216,17 @@ function render() {
       return '<div class="c' + (fkey && key(g[r]) === fkey ? ' hl' : '') + '"><span class="r">' + t('roles')[r] + '</span><br>' + esc(g[r] || '') + '</div>';
     }).join('');
     var evs = (byGame[g.game_id] || []).filter(function (e) { return !fkey || key(e.ref_name) === fkey; });
+    var nts = (byGameN[g.game_id] || []).filter(function (n) { return !fkey || key(n.ref_name) === fkey; });
     html += '<div class="game' + (mine ? '' : ' dim') + '">' +
       '<div class="top"><span class="ko">' + esc(koLabel(g.kickoff)) + '</span><span class="num">' + esc(g.game_num || '') + '</span></div>' +
       '<div class="match">' + esc(g.home || '') + ' v ' + esc(g.away || '') + '</div>' +
       '<div class="crew">' + crew + '</div>' +
-      evs.map(evalCard).join('') + '</div>';
+      evs.map(evalCard).join('') + nts.map(noteCard).join('') + '</div>';
   });
   var loose = (D.evals || []).filter(function (e) { return !e.game_id && (!fkey || key(e.ref_name) === fkey); });
   if (loose.length) html += '<div class="day">' + esc(t('moreEvals')) + '</div>' + loose.map(function (e) { return '<div class="game">' + evalCard(e) + '</div>'; }).join('');
   board.innerHTML = html;
-  var notes = (D.notes || []).filter(function (n) { return !fkey || key(n.ref_name) === fkey; });
+  var notes = (D.notes || []).filter(function (n) { return !n.game_id && (!fkey || key(n.ref_name) === fkey); });
   document.getElementById('notesWrap').innerHTML = notes.length ?
     '<div class="notes-h">' + esc(t('notesH')) + '</div>' + notes.map(function (n) {
       return '<div class="note"><b>' + esc(n.ref_name || '') + '</b> · ' + esc(n.note || '') + '<div class="m">' + esc(n.date || '') + (n.observer ? ' · ' + esc(n.observer) : '') + '</div></div>';
