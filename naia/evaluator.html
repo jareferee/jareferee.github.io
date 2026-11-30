@@ -1746,7 +1746,7 @@ function setLang(l) { LANG = l; try { localStorage.setItem('hub-lang', l); } cat
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-var EVAL_VERSION = '2026.11.29-d';
+var EVAL_VERSION = '2026.11.29-e';
 document.querySelectorAll('.ver').forEach(function (el) { el.textContent = 'v' + EVAL_VERSION; });
 var MD = {};
 var OT = { active:false, half:0, len:10, otStarted:false };
@@ -4564,7 +4564,7 @@ startSecondHalf = function() {
 // INIT
 // ═══════════════════════════════════════
 var now = new Date();
-document.getElementById('s-date').value = now.toISOString().split('T')[0];
+document.getElementById('s-date').value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
 document.getElementById('s-time').value = pad(now.getHours()) + ':' + pad(now.getMinutes());
 checkResumeOnLoad();
 
@@ -4724,7 +4724,7 @@ checkResumeOnLoad();
       GAME = g.data && g.data[0];
     }
     if (GAME) {
-      set('s-comp', GAME.competition); set('s-gnum', GAME.game_num); set('s-date', GAME.date); set('s-time', clockLocal(GAME.kickoff));
+      set('s-comp', GAME.competition); set('s-gnum', GAME.game_num); document.getElementById('s-date').value = GAME.date || ''; var kt = clockLocal(GAME.kickoff); if (kt) document.getElementById('s-time').value = kt;
       set('s-venue', (GAME.venue || '') + (GAME.field ? ', ' + GAME.field : '')); set('s-hname', GAME.home); set('s-aname', GAME.away);
       set('s-ref', GAME.cr); set('s-ar1', GAME.ar1); set('s-ar2', GAME.ar2); set('s-4th', GAME.fourth);
       pick('s-level', /^U1[0-9]|^U0?[0-9]/.test(GAME.age_group || '') ? 'Youth' : 'Amateur');
