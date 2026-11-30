@@ -101,7 +101,7 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
-var CREW_VERSION = '2026.11.30-a';
+var CREW_VERSION = '2026.11.30-b';
 document.getElementById('ver').textContent = CREW_VERSION;
 var T = {
   en: { title: 'Championship Crew Board', sub: 'Womens Soccer National Championship · Decatur, Alabama',
@@ -190,6 +190,8 @@ function evalCard(e) {
 }
 function render() {
   var board = document.getElementById('board');
+  var openReps = Array.prototype.map.call(document.querySelectorAll('.report.open'), function (el) { return el.id; });
+  var keepY = window.scrollY;
   var names = {};
   D.games.forEach(function (g) { ['cr', 'ar1', 'ar2', 'fourth'].forEach(function (r) { if (g[r]) names[g[r].trim()] = 1; }); });
   var list = Object.keys(names).sort(function (a, b) { return a.split(' ').pop().localeCompare(b.split(' ').pop()); });
@@ -231,6 +233,17 @@ function render() {
     '<div class="notes-h">' + esc(t('notesH')) + '</div>' + notes.map(function (n) {
       return '<div class="note"><b>' + esc(n.ref_name || '') + '</b> · ' + esc(n.note || '') + '<div class="m">' + esc(n.date || '') + (n.observer ? ' · ' + esc(n.observer) : '') + '</div></div>';
     }).join('') : '';
+  openReps.forEach(function (id) {
+    var rep = document.getElementById(id);
+    if (!rep) return;
+    rep.classList.add('open');
+    var rid = id.replace('rep-', '');
+    var rb = board.querySelector('[data-read="' + rid + '"]');
+    if (rb) rb.textContent = t('hide');
+    var cb = board.querySelector('[data-copy="' + rid + '"]');
+    if (cb) cb.style.display = '';
+  });
+  window.scrollTo(0, keepY);
   board.querySelectorAll('[data-read]').forEach(function (b) {
     b.onclick = function () {
       var id = b.getAttribute('data-read'), rep = document.getElementById('rep-' + id);
@@ -252,8 +265,11 @@ async function load() {
   try {
     var r = await sb.rpc('naia_board');
     if (r.error) throw r.error;
+    var sig = JSON.stringify(r.data || null);
+    var changed = sig !== window.LAST_SIG;
+    window.LAST_SIG = sig;
     D = r.data || D;
-    render();
+    if (changed) render();
     document.getElementById('stamp').textContent = t('updated') + ' ' + new Date().toLocaleTimeString(LANG === 'es' ? 'es-MX' : 'en-US', { hour: 'numeric', minute: '2-digit' });
   } catch (e) {
     if (!D.games.length) document.getElementById('board').innerHTML = '<div class="msg">' + esc(t('offline')) + '</div>';
