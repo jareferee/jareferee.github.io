@@ -1746,7 +1746,7 @@ function setLang(l) { LANG = l; try { localStorage.setItem('hub-lang', l); } cat
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-var EVAL_VERSION = '2026.11.29-e';
+var EVAL_VERSION = '2026.11.29-f';
 document.querySelectorAll('.ver').forEach(function (el) { el.textContent = 'v' + EVAL_VERSION; });
 var MD = {};
 var OT = { active:false, half:0, len:10, otStarted:false };
@@ -1774,7 +1774,16 @@ var ynState = {};
 
 var BANDS = ['<7.0','7.0-7.4','7.5-7.9','8.0-8.2','8.3-8.4','8.5','8.6-8.7','8.8-9.0','>9.0'];
 var TCLR = { F:'#f4a261','F+C':'#F5C842','F+RC':'#e63946',C:'#F5C842',RC:'#e63946',G:'#C8921A',PK:'#C8921A','O/S':'#64b4ff',SUB:'#b0b8ff',INJ:'#ff9999',HT:'#f4a261',FT:'#C8921A',NOTE:'#94a3b8',GK:'#9bc9ff',CK:'#9bc9ff' };
-var SAVE_KEY = 'co_eval_v1';
+// Four back-to-back games on one phone: each linked game keeps its own
+// local session slot, so opening the next game never resumes the last
+// one. A free session keeps the original slot.
+var SAVE_KEY = (function () {
+  try {
+    var sp = new URLSearchParams(location.search);
+    var g = sp.get('gameId') || sp.get('game');
+    return 'co_eval_v1' + (g ? '_g' + g : '');
+  } catch (e) { return 'co_eval_v1'; }
+})();
 
 var CMI_TYPES = [
   'Penalty Kick',
