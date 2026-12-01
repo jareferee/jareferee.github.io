@@ -1,4 +1,4 @@
-// app.js · NAIA Womens Soccer National Championship crew hub (fork of the Colorado Referees Hub) · 2026-11-29
+// app.js · NAIA Womens Soccer National Championship crew hub (fork of the Colorado Referees Hub) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
 // (the Edge Function's own message, never a bare non-2xx) and a fresh
 // draft names the model that wrote it; e: Start an evaluation
 // button on Coaching, payment pills on My evaluations rows, the RefEval
@@ -18,7 +18,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.11.30-b';
+  var VERSION = '2026.12.01-a';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey);
   // Unexpected client errors report themselves (135); five per page
@@ -1147,10 +1147,13 @@
     var curY = new Date().getFullYear(), years = [];
     for (var yy = curY; yy >= 2024; yy--) years.push(yy);
     var y = WRAP.pick || wrapYear() || (curY - 1);
+    // The full leaderboard list is staff work (163 gates the data the same
+    // way); every referee keeps their own rank line.
+    var boardOk = iCan('people') || iCan('state_view') || iCan('command_center');
     if (WRAP.year !== y || !WRAP.me) {
       WRAP.year = y;
-      var r = await Promise.all([sb.rpc('my_season', { p_year: y }), sb.rpc('leaderboard', { p_year: y, p_club: WRAP.club || null, p_limit: 25 })]);
-      WRAP.me = r[0].data || {}; WRAP.board = r[1].data || [];
+      var r = await Promise.all([sb.rpc('my_season', { p_year: y })].concat(boardOk ? [sb.rpc('leaderboard', { p_year: y, p_club: WRAP.club || null, p_limit: 25 })] : []));
+      WRAP.me = r[0].data || {}; WRAP.board = boardOk && r[1] ? (r[1].data || []) : [];
     }
     var m = WRAP.me, stat = function (n, l) { return '<div class="stat"><b>' + esc(n == null ? '0' : String(n)) + '</b><i>' + esc(l) + '</i></div>'; };
     var mine = '<div class="stats">' + stat(m.games, t('wrapGames')) + stat(m.as_center, t('refCenter')) + stat(m.venues, t('wrapVenues')) + '</div>' +
@@ -1161,9 +1164,9 @@
       (WRAP.board.length ? '<table class="dt" style="margin:8px 20px 0;width:calc(100% - 40px)"><thead><tr><th class="n">#</th><th>' + esc(t('fitName')) + '</th><th class="n">' + esc(t('wrapGames')) + '</th><th class="n">' + esc(t('refCenter')) + '</th></tr></thead><tbody>' + WRAP.board.map(function (r, i) { return '<tr' + (r.is_me ? ' class="mine"' : '') + '><td class="n">' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td class="n">' + esc(String(r.games)) + '</td><td class="n">' + esc(String(r.as_center)) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="pad hint">' + esc(t('wrapNobody')) + '</div>') +
       '<div class="pad hint" style="padding-top:8px">' + esc(t('wrapBoardHint')) + '</div>';
     var chips = '<div class="pad" style="padding-top:6px;display:flex;gap:8px;flex-wrap:wrap">' + years.map(function (yy2) { return '<button class="btn small ' + (yy2 === y ? 'primary' : 'outline') + '" data-wy="' + yy2 + '" style="flex-grow:0;min-height:36px;font-size:' + (yy2 === y ? '18px' : '14px') + '">' + yy2 + '</button>'; }).join('') + '</div>';
-    el.innerHTML = fold('wrap', t('wrapTitle').replace('{y}', y), m.games || '', chips + mine + fold('wrapboard', t('wrapBoard').replace('{y}', y), WRAP.board.length || '', board, false), true);
+    el.innerHTML = fold('wrap', t('wrapTitle').replace('{y}', y), m.games || '', chips + mine + (boardOk ? fold('wrapboard', t('wrapBoard').replace('{y}', y), WRAP.board.length || '', board, false) : ''), true);
     var go = async function () { WRAP.club = $('wrapClub').value.trim(); WRAP.open = true; busy(true); var r = await sb.rpc('leaderboard', { p_year: y, p_club: WRAP.club || null, p_limit: 25 }); busy(false); WRAP.board = r.data || []; renderWrap(); };
-    $('wrapGo').onclick = go; $('wrapClub').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+    var wg = $('wrapGo'); if (wg) { wg.onclick = go; $('wrapClub').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } }; }
     el.querySelectorAll('[data-wy]').forEach(function (b) { b.onclick = function () { WRAP.pick = parseInt(b.getAttribute('data-wy'), 10); WRAP.me = null; WRAP.open = true; renderWrap(); }; });
   }
   function ago(ts) { var m = Math.round((Date.now() - Date.parse(ts)) / 60000); if (m < 2) return t('agoNow'); if (m < 60) return t('agoMin').replace('{n}', m); var h = Math.round(m / 60); if (h < 36) return t('agoHour').replace('{n}', h); return t('agoDay').replace('{n}', Math.round(h / 24)); }
