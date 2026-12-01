@@ -18,7 +18,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.11.30-a';
+  var VERSION = '2026.11.30-b';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey);
   // Unexpected client errors report themselves (135); five per page
@@ -671,14 +671,14 @@
       (isRev && rs === 'submitted' ? '<button class="btn primary small" id="evApprove">' + esc(t('evalApprove')) + '</button><button class="btn outline small" id="evReturn">' + esc(t('evalReturn')) + '</button>' : '') +
       (isRev && rs === 'approved' ? '<button class="btn outline small" id="evRecall">' + esc(t('evalRecall')) + '</button>' : '') +
       '</div><div class="msg" id="evMsg" hidden></div>' +
-      (e.report_at ? '<div class="pad hint">' + esc(t('evalDraftedAt')) + ' ' + esc(dayLong(e.report_at.slice(0, 10))) + (EV.lastModel ? ', ' + esc(EV.lastModel) : '') + '</div>' : '');
+      (e.report_at ? '<div class="pad hint">' + esc(t('evalDraftedAt')) + ' ' + esc(new Date(e.report_at).toLocaleDateString(S.lang === 'es' ? 'es-US' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' })) + (EV.lastModel ? ', ' + esc(EV.lastModel) : '') + '</div>' : '');
     var dr = $('evDraft'); if (dr) dr.onclick = async function () {
       if (e.report && !window.confirm(t('evalRedraftConfirm'))) return;
       dr.disabled = true; dr.textContent = t('evalDrafting'); busy(true);
       // The Writer lives in the eval-write Edge Function now (dual-write
       // retirement, first slice); the GCC no longer drafts reports.
       try {
-        var r = await sb.functions.invoke('eval-write', { body: { evalId: e.id } });
+        var r = await sb.functions.invoke('eval-write', { body: { evalId: e.id, crew: true } });
         var j = r.data;
         // A failed function hides its reason in the response body; read it
         // so the screen says what actually went wrong, never just non-2xx.
@@ -2987,7 +2987,7 @@
         $('anotherRef').onclick = function () { S.coach.ref = null; S.coach.area = null; renderCoachGame(id); };
       } catch (e) {
         save.disabled = false; save.textContent = t('saveNote');
-        var m = $('noteMsg'); m.hidden = false; m.className = 'msg bad'; m.textContent = t('noteFailed');
+        var m = $('noteMsg'); m.hidden = false; m.className = 'msg bad'; m.textContent = navigator.onLine ? t('noteRefused') : t('noteFailed');
       }
     };
   }
