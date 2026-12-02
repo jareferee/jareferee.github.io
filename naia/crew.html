@@ -115,16 +115,16 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="homework.js?v=2026.12.02-a"></script>
+<script src="homework.js?v=2026.12.02-b"></script>
 <script>
-var CREW_VERSION = '2026.12.02-d';
+var CREW_VERSION = '2026.12.02-e';
 document.getElementById('ver').textContent = CREW_VERSION;
 var T = {
   en: { title: 'Championship Crew Board', sub: 'Womens Soccer National Championship · Decatur, Alabama',
     refresh: 'Refresh', loading: 'Loading the board...', everyone: 'Everyone',
     coachLink: 'Referee coach sign-in', evalFor: 'Evaluation', noteFor: 'Coach note', inProgress: 'In progress',
     complete: 'Complete', drafted: 'Report ready', read: 'Read the evaluation', hide: 'Hide the evaluation',
-    copy: 'Copy', copied: 'Copied', share: 'Send to your phone', shared: 'Sent', hw: 'Homework', hwHide: 'Hide homework', hwPath: 'The road here', hwWeek: 'At the championship', hwWatch: 'For the crew', hwSrc: 'From published box scores and schedules. Cautions listed are the record; any sit-out ruling belongs to the tournament office.', formal: 'The formal report', formalHide: 'Hide the formal report', scores: 'Score', notesH: 'Coaching notes',
+    copy: 'Copy', copied: 'Copied', share: 'Send to your phone', shared: 'Sent', hw: 'Homework', hwHide: 'Hide homework', hwPath: 'The road here', hwWeek: 'At the championship', hwWatch: 'For the crew', wrTitle: 'Week in review', hwPrior: 'What this crew has already seen', hwSrc: 'From published box scores and schedules. Cautions listed are the record; any sit-out ruling belongs to the tournament office.', formal: 'The formal report', formalHide: 'Hide the formal report', scores: 'Score', notesH: 'Coaching notes',
     moreEvals: 'More evaluations', updated: 'Updated', noGames: 'No games on the board yet.',
     offline: 'The board could not load. Check the connection and pull to refresh.',
     ct: 'CT', roles: { cr: 'REFEREE', ar1: 'AR1', ar2: 'AR2', fourth: '4TH' } },
@@ -132,7 +132,7 @@ var T = {
     refresh: 'Actualizar', loading: 'Cargando el panel...', everyone: 'Todos',
     coachLink: 'Acceso del coach de árbitros', evalFor: 'Evaluación', noteFor: 'Nota del coach', inProgress: 'En curso',
     complete: 'Completa', drafted: 'Informe listo', read: 'Leer la evaluación', hide: 'Ocultar la evaluación',
-    copy: 'Copiar', copied: 'Copiado', share: 'Envíatela', shared: 'Enviada', hw: 'Tarea', hwHide: 'Ocultar tarea', hwPath: 'El camino hasta aquí', hwWeek: 'En el campeonato', hwWatch: 'Para el equipo arbitral', hwSrc: 'De los box scores y calendarios publicados. Las amonestaciones listadas son el registro; cualquier suspensión la decide la oficina del torneo.', formal: 'El informe formal', formalHide: 'Ocultar el informe formal', scores: 'Puntuación', notesH: 'Notas de coaching',
+    copy: 'Copiar', copied: 'Copiado', share: 'Envíatela', shared: 'Enviada', hw: 'Tarea', hwHide: 'Ocultar tarea', hwPath: 'El camino hasta aquí', hwWeek: 'En el campeonato', hwWatch: 'Para el equipo arbitral', wrTitle: 'Resumen de la semana', hwPrior: 'Lo que este equipo ya vio', hwSrc: 'De los box scores y calendarios publicados. Las amonestaciones listadas son el registro; cualquier suspensión la decide la oficina del torneo.', formal: 'El informe formal', formalHide: 'Ocultar el informe formal', scores: 'Puntuación', notesH: 'Notas de coaching',
     moreEvals: 'Más evaluaciones', updated: 'Actualizado', noGames: 'Aún no hay partidos en el panel.',
     offline: 'El panel no pudo cargar. Revisa la conexión y actualiza.',
     ct: 'CT', roles: { cr: 'ARBITRO', ar1: 'AR1', ar2: 'AR2', fourth: '4TO' } }
@@ -211,12 +211,12 @@ function hwHtml(gid) {
   if (!H) return '';
   var cols = (H.teams || []).map(function (tm) {
     var sec = function (label, items) { return (items && items.length) ? '<div class="sh">' + esc(label) + '</div><ul>' + items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; };
-    return '<div><div class="tn">' + esc(tm.name) + '</div><div class="tg">' + esc(tm.tag || '') + '</div>' +
+    return '<div><div class="tn">' + esc(tm.name) + '</div><div class="tg">' + esc(tm.tag || '') + '</div>' + (tm.coach ? '<div class="tg">' + esc(tm.coach) + '</div>' : '') +
       sec(t('hwPath'), tm.path) + sec(t('hwWeek'), tm.week) + sec(t('hwWatch'), tm.watch) + '</div>';
   }).join('');
   return '<button class="rbtn" data-hw="' + gid + '">' + esc(t('hw')) + '</button>' +
     '<div class="hw" id="hw-' + gid + '">' + (H.meeting ? '<div class="meet">' + esc(H.meeting) + '</div>' : '') +
-    '<div class="cols">' + cols + '</div><div class="src">' + esc(t('hwSrc')) + '</div></div>';
+    '<div class="cols">' + cols + '</div>' + ((H.crewPrior && H.crewPrior.length) ? '<div class="sh">' + esc(t('hwPrior')) + '</div><ul>' + H.crewPrior.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '<div class="src">' + esc(t('hwSrc')) + '</div></div>';
 }
 function evalCard(e, myNotes, gLbl) {
   var st = e.report_at ? ['draft', t('drafted')] : (e.status === 'complete' ? ['done', t('complete')] : ['', t('inProgress')]);
@@ -262,6 +262,19 @@ function render() {
   var byGameN = {};
   (D.notes || []).forEach(function (n) { if (n.game_id) (byGameN[n.game_id] = byGameN[n.game_id] || []).push(n); });
   var html = '', lastDay = '';
+  var wk = (D.weeks || []).filter(function (x) { return !fkey || key(x.ref_name) === fkey; });
+  if (wk.length) {
+    html += '<div class="day">' + esc(t('wrTitle')) + '</div>';
+    wk.forEach(function (x, i) {
+      var id = 'w' + i;
+      SHARETXT[id] = t('wrTitle') + ' \u00b7 ' + (x.ref_name || '') + '\n\n' + (x.review || '');
+      html += '<div class="game"><div class="eval"><div class="eh"><span class="who">' + esc(t('wrTitle')) + ' \u00b7 ' + esc(x.ref_name || '') + '</span><span class="pill draft">' + esc(t('drafted')) + '</span></div>' +
+        '<button class="rbtn" data-read="' + id + '">' + esc(t('read')) + '</button>' +
+        '<button class="rbtn" data-share="' + id + '" style="display:none">' + esc(t('share')) + '</button>' +
+        '<button class="rbtn" data-copy="' + id + '" style="display:none">' + esc(t('copy')) + '</button>' +
+        '<div class="report" id="rep-' + id + '">' + reportHtml(x.review || '') + '</div></div></div>';
+    });
+  }
   var fkey = key(FILTER);
   if (!D.games.length) html = '<div class="empty">' + esc(t('noGames')) + '</div>';
   D.games.forEach(function (g) {
