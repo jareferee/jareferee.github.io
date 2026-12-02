@@ -14,6 +14,7 @@ window.HUB = {
   backend: 'sandbox',
   tz: 'America/Chicago',
   clockMode: 'college',
+  championship: true,   // one-week event: no premium pay fold, no season wrap on Your day
   oldHub: '',
   library: '',
   hotline: '3035297718',

@@ -101,14 +101,14 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
-var CREW_VERSION = '2026.12.02-a';
+var CREW_VERSION = '2026.12.02-b';
 document.getElementById('ver').textContent = CREW_VERSION;
 var T = {
   en: { title: 'Championship Crew Board', sub: 'Womens Soccer National Championship · Decatur, Alabama',
     refresh: 'Refresh', loading: 'Loading the board...', everyone: 'Everyone',
     coachLink: 'Referee coach sign-in', evalFor: 'Evaluation', noteFor: 'Coach note', inProgress: 'In progress',
     complete: 'Complete', drafted: 'Report ready', read: 'Read the evaluation', hide: 'Hide the evaluation',
-    copy: 'Copy', copied: 'Copied', scores: 'Final scores', notesH: 'Coaching notes',
+    copy: 'Copy', copied: 'Copied', scores: 'Score', notesH: 'Coaching notes',
     moreEvals: 'More evaluations', updated: 'Updated', noGames: 'No games on the board yet.',
     offline: 'The board could not load. Check the connection and pull to refresh.',
     ct: 'CT', roles: { cr: 'REFEREE', ar1: 'AR1', ar2: 'AR2', fourth: '4TH' } },
@@ -116,7 +116,7 @@ var T = {
     refresh: 'Actualizar', loading: 'Cargando el panel...', everyone: 'Todos',
     coachLink: 'Acceso del coach de árbitros', evalFor: 'Evaluación', noteFor: 'Nota del coach', inProgress: 'En curso',
     complete: 'Completa', drafted: 'Informe listo', read: 'Leer la evaluación', hide: 'Ocultar la evaluación',
-    copy: 'Copiar', copied: 'Copiado', scores: 'Calificaciones finales', notesH: 'Notas de coaching',
+    copy: 'Copiar', copied: 'Copiado', scores: 'Puntuación', notesH: 'Notas de coaching',
     moreEvals: 'Más evaluaciones', updated: 'Actualizado', noGames: 'Aún no hay partidos en el panel.',
     offline: 'El panel no pudo cargar. Revisa la conexión y actualiza.',
     ct: 'CT', roles: { cr: 'ARBITRO', ar1: 'AR1', ar2: 'AR2', fourth: '4TO' } }
@@ -160,7 +160,8 @@ function scoreLine(fs) {
   }).forEach(function (k) {
     var v = fs[k];
     if (v == null || v === '' || typeof v === 'object') return;
-    parts.push((lbl[k.toLowerCase()] || k.toUpperCase()) + ' <b>' + esc(v) + '</b>');
+    var nm = lbl[k.toLowerCase()]; if (nm === undefined) nm = /^final/i.test(k) ? '' : k.toUpperCase();
+    parts.push((nm ? nm + ' ' : '') + '<b>' + esc(v) + '</b>');
   });
   return parts.join(' · ');
 }

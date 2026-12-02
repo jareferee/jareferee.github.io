@@ -18,7 +18,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.02-b';
+  var VERSION = '2026.12.02-c';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey);
   // Unexpected client errors report themselves (135); five per page
@@ -1142,6 +1142,7 @@
   function wrapYear() { var d = new Date(), m = d.getMonth() + 1, day = d.getDate(); if (m === 1) return d.getFullYear() - 1; if (m > WRAP_FROM[0] || (m === WRAP_FROM[0] && day >= WRAP_FROM[1])) return d.getFullYear(); return null; }
   async function renderWrap() {
     var el = $('wrapLine'); if (!el) return;
+    if (C.championship) { el.innerHTML = ''; return; }
     // The history backfill reaches 2024, so every year since is a wrap.
     // Default: the current year once its wrap window opens, last year before.
     var curY = new Date().getFullYear(), years = [];
@@ -2376,6 +2377,7 @@
   //    Operations FAQ, October 2026 R2) ─────────────────────────────
   var PREM = { tier: 0, edu: '', dg: '' };
   function premiumHtml() {
+    if (C.championship) return '';
     var p = S.prem;
     if (!p || !p.check || p.check.advanced) return '';
     var c = p.check, a = p.app && p.app.status !== 'withdrawn' ? p.app : null;
