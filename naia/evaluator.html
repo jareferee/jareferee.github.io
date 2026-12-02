@@ -17,7 +17,8 @@
      2026.12.01-a: the debrief opens with THIS game. The opening questions build from the match: the incident marked Discuss (or an Incorrect call), then kicks or golden-goal overtime when they happened, generic openers filling the rest. The Last time cards move inside each official's own tab (they sat above the tab bar, unstyled, on every tab), a compact Carried from last time block heads the Debrief tab, "None noted" text carries nothing anywhere, and the main evaluation row now stores the referee's final score so the next Last time card can say it.
      2026.12.01-b: a reviews opener. A game that left video tracks (free video moments, or a video time on an incident) gets a debrief question about one review, from challenge to decision; and the none-scrub catches the longer variants (None for this game, Nothing to report) without touching real sentences that happen to start with the word none.
      2026.12.02-a: Fill video times learns the college clock. In college mode the match clock stops, so anchor plus minute drifts by every stoppage; Fill now interpolates between the nearest known points in the same half (the kickoff anchors plus every typed video time), and each typed time sharpens the next Fill. US Soccer mode is unchanged, and typed times are never overwritten in either mode.
-     2026.12.02-b: the clock stops itself on goals in college mode. Logging a goal pauses the running clock, the Resume tap at the restart stays the coach's, and a golden-goal winner is left to the full-time flow. Cards, injuries and penalty kicks stay manual by choice. -->
+     2026.12.02-b: the clock stops itself on goals in college mode. Logging a goal pauses the running clock, the Resume tap at the restart stays the coach's, and a golden-goal winner is left to the full-time flow. Cards, injuries and penalty kicks stay manual by choice.
+     2026.12.02-c: the championship wears NAIA colors. Royal blue surfaces from the NAIA mark (004990 family), red accents (E2383F family, lightened where small text needs the contrast), warnings keep amber so a warning never looks like branding. Light mode follows with the deep red on paper. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -274,11 +275,11 @@
 /* Barlow Condensed stands in for Bebas: italic 800 everywhere the display face is used. */
 [style*='--bebas'], .bebas { font-style: italic; font-weight: 800; }
 :root{
-  --bg:#0D1525; --surface:#1B2F55;
+  --bg:#06182E; --surface:#0C2F5E;
   --ink:#FFFFFF; --ink-soft:rgba(255,255,255,.72); --ink-faint:rgba(255,255,255,.5); --ink-ghost:rgba(255,255,255,.3);
   --fill:rgba(255,255,255,.04); --fill2:rgba(255,255,255,.07); --edge:rgba(255,255,255,.1); --edge2:rgba(255,255,255,.16);
-  --nv:#1B2F55;--nv2:#15264A;--nv3:var(--bg);
-  --gold:#F5C842;--glt:#FFD24A;--gold-pale:rgba(245,200,66,.18);
+  --nv:#0C2F5E;--nv2:#092348;--nv3:var(--bg);
+  --gold:#FF7B81;--glt:#FF9B9F;--gold-pale:rgba(226,56,63,.18);
   --red:#E24B5A;--amber:#F5C842;--blue:#8FB3FF;--green:#3DBA63;
   --g4:#D6DCEA;--g6:#BFC9E0;
   --bebas:'Barlow Condensed',sans-serif;
@@ -287,13 +288,13 @@
 }
 /* Hub light theme: paper, white cards, program gold. */
 body.light{
-  --bg:#F6F3EC; --surface:#FFFFFF;
-  --ink:#1B1F2A; --ink-soft:#4A5060; --ink-faint:#6B7284; --ink-ghost:#9AA1B2;
-  --fill:#FFFFFF; --fill2:#F1EDE2; --edge:#DDD8CC; --edge2:#CBC4B2;
-  --gold:#C8921A;--glt:#A6760A;--gold-pale:rgba(200,146,26,.16);
+  --bg:#F2F5FA; --surface:#FFFFFF;
+  --ink:#15213A; --ink-soft:#46506A; --ink-faint:#67708A; --ink-ghost:#98A1B6;
+  --fill:#FFFFFF; --fill2:#E9EEF6; --edge:#D4DCE9; --edge2:#BFCADC;
+  --gold:#C8102E;--glt:#A50D24;--gold-pale:rgba(200,16,46,.14);
   --red:#C8102E;--amber:#B8860B;--green:#1E7B3A;
-  --g4:#3A4152;--g6:#4A5060;
-  --nv3:#F6F3EC;
+  --g4:#3A4152;--g6:#46506A;
+  --nv3:#F2F5FA;
 }
 /* Light mode earns its contrast (2026.11.27-f, Jeff's test run): the
    dark theme's bright gold text washes out on cream, so the gold family
@@ -747,7 +748,7 @@ select option{background:#FFFFFF;color:#1B1F2A;}
 .hubtop .hubr { display: flex; align-items: center; gap: 10px; }
 .hubtop .langbtn { background: var(--edge2); color: var(--ink); border: 1px solid var(--ink-ghost); border-radius: 999px; padding: 0 12px; min-height: 32px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .gate { padding: 40px 20px; color: #fff; text-align: center; font-family: var(--font); }
-.gate a { color: #F5C842; }
+.gate a { color: var(--glt,#FF9B9F); }
 .saved-pill { position: fixed; bottom: 14px; left: 14px; z-index: 40; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: rgba(61,186,99,.2); color: #3DBA63; border: 1px solid #3DBA63; pointer-events: none; opacity: 0; transition: opacity .3s; }
 .saved-pill.on { opacity: 1; }
 
@@ -1751,7 +1752,7 @@ function setLang(l) { LANG = l; try { localStorage.setItem('hub-lang', l); } cat
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-var EVAL_VERSION = '2026.12.02-b';
+var EVAL_VERSION = '2026.12.02-c';
 // College clock (HUB.clockMode 'college'): the big clock counts down and
 // stops when the referee stops it (the Pause button); there is no added
 // time, so the injury buttons stay hidden. Events are still stamped in

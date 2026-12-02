@@ -1,4 +1,8 @@
-/* app.css · Colorado Referees Hub · 2026.11.15-a
+/* app.css · NAIA Championship Hub (fork) · 2026.12.02-a
+   NAIA colors: royal blue surfaces and red accents sampled from the
+   NAIA mark (004990 / E2383F), red lightened where small text needs
+   contrast on blue; warnings keep amber so a warning never reads as
+   branding. Forked from the Colorado Hub css 2026.11.15-a.
    Tokens once, two themes, every component. Nothing page-specific.
    2026.11.08-h: the Matchday layer. Broadcast hero with the Front Range
    ridgeline, fixtures-board stat strips, notched primary buttons, the
@@ -7,10 +11,10 @@
    in both themes, like a TV graphic; everything else follows the theme. */
 
 :root {
-  --bg: #F6F3EC; --surface: #FFFFFF; --ink: #1B1F2A; --muted: #4A5060; --line: #DDD8CC;
-  --navy: #1B2F55; --red: #C8102E; --gold: #C8921A; --goldlt: #F5C842; --count: #1B2F55;
-  --green: #1E7B3A; --ongreen: #FFFFFF; --note: #FFFFFF; --focus: #1E3A73;
-  --c1: #2F5AA8; --c2: #B88A00; --c3: #C8102E;
+  --bg: #F2F5FA; --surface: #FFFFFF; --ink: #15213A; --muted: #46506A; --line: #D4DCE9;
+  --navy: #004990; --red: #C8102E; --gold: #C8102E; --goldlt: #E2383F; --count: #004990;
+  --green: #1E7B3A; --ongreen: #FFFFFF; --note: #FFFFFF; --focus: #0B3E86;
+  --c1: #2F5AA8; --c2: #B01220; --c3: #C8102E;
   --disp: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --body: 'Atkinson Hyperlegible', system-ui, sans-serif;
   box-sizing: border-box;
@@ -19,20 +23,20 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0D1525; --surface: #1B2F55; --ink: #FFFFFF; --muted: #BFC9E0; --line: #2E4A85;
-    --navy: #FFFFFF; --gold: #F5C842; --count: #F5C842; --green: #3DBA63; --ongreen: #0B2A14; --note: #0E1E3F; --focus: #F5C842;
-  --c1: #5C8AE6; --c2: #B08A1A; --c3: #E0607A;
+    --bg: #06182E; --surface: #0C2F5E; --ink: #FFFFFF; --muted: #BFD0E8; --line: #1E4E94;
+    --navy: #FFFFFF; --gold: #FF7B81; --count: #FF9B9F; --green: #3DBA63; --ongreen: #0B2A14; --note: #081F3D; --focus: #FF9B9F;
+  --c1: #5C8AE6; --c2: #FF7B81; --c3: #F5C842;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0D1525; --surface: #1B2F55; --ink: #FFFFFF; --muted: #BFC9E0; --line: #2E4A85;
-  --navy: #FFFFFF; --gold: #F5C842; --count: #F5C842; --green: #3DBA63; --ongreen: #0B2A14; --note: #0E1E3F; --focus: #F5C842;
-  --c1: #5C8AE6; --c2: #B08A1A; --c3: #E0607A;
+  --bg: #06182E; --surface: #0C2F5E; --ink: #FFFFFF; --muted: #BFD0E8; --line: #1E4E94;
+  --navy: #FFFFFF; --gold: #FF7B81; --count: #FF9B9F; --green: #3DBA63; --ongreen: #0B2A14; --note: #081F3D; --focus: #FF9B9F;
+  --c1: #5C8AE6; --c2: #FF7B81; --c3: #F5C842;
 }
 
 html { scroll-padding-top: env(safe-area-inset-top, 0px); }
 html, body { height: 100%; }
-body::before { content: ""; position: fixed; inset: 0; background: url("assets/co-referee-program.png") center 40% / 70vmin no-repeat; opacity: 0.05; pointer-events: none; z-index: 0; }
+body::before { content: ""; position: fixed; inset: 0; background: url("assets/champ-mark.svg") center 40% / 70vmin no-repeat; opacity: 0.05; pointer-events: none; z-index: 0; }
 :root[data-theme="dark"] body::before { opacity: 0.07; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body::before { opacity: 0.07; } }
 .app { position: relative; z-index: 1; }

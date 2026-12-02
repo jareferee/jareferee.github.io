@@ -12,17 +12,17 @@
    One open page for the whole crew: games, crews, evaluations, notes.
    No sign-in. Everything on it comes from the naia_board() function. */
 :root {
-  --bg: #F1F4F8; --surface: #FFFFFF; --ink: #1B1F2A; --muted: #4A5060;
-  --line: #D5DCE6; --navy: #003057; --red: #C8102E; --gold: #8F6A10;
+  --bg: #F2F5FA; --surface: #FFFFFF; --ink: #15213A; --muted: #46506A;
+  --line: #D4DCE9; --navy: #004990; --red: #C8102E; --gold: #B01220;
   --green: #1E7B3A; --chipbg: #FFFFFF; --onnavy: #FFFFFF;
   --disp: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --body: 'Atkinson Hyperlegible', system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #071527; --surface: #0E2C4F; --ink: #FFFFFF; --muted: #BFC9E0;
-    --line: #1F3E60; --navy: #FFFFFF; --gold: #F5C842; --green: #3DBA63;
-    --red: #E0607A; --chipbg: #0E2C4F;
+    --bg: #06182E; --surface: #0C2F5E; --ink: #FFFFFF; --muted: #BFD0E8;
+    --line: #1E4E94; --navy: #FFFFFF; --gold: #FF7B81; --green: #3DBA63;
+    --red: #E0607A; --chipbg: #0C2F5E;
   }
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -101,7 +101,7 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
-var CREW_VERSION = '2026.11.30-b';
+var CREW_VERSION = '2026.12.02-a';
 document.getElementById('ver').textContent = CREW_VERSION;
 var T = {
   en: { title: 'Championship Crew Board', sub: 'Womens Soccer National Championship · Decatur, Alabama',
