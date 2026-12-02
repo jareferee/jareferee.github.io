@@ -16,7 +16,8 @@
      2026.11.27-j: the walk (Jeff's step-flow ask). The bottom nav reads as steps (1 Match, 2 Review, 3 Finish); the Post-Match tabs are numbered and every named official wears a dot, gold until feedback and a final score are in, green after; every tab ends with a Next step button; the Finish screen opens with a readiness card naming any official still missing feedback, each line a tap back to their tab.
      2026.12.01-a: the debrief opens with THIS game. The opening questions build from the match: the incident marked Discuss (or an Incorrect call), then kicks or golden-goal overtime when they happened, generic openers filling the rest. The Last time cards move inside each official's own tab (they sat above the tab bar, unstyled, on every tab), a compact Carried from last time block heads the Debrief tab, "None noted" text carries nothing anywhere, and the main evaluation row now stores the referee's final score so the next Last time card can say it.
      2026.12.01-b: a reviews opener. A game that left video tracks (free video moments, or a video time on an incident) gets a debrief question about one review, from challenge to decision; and the none-scrub catches the longer variants (None for this game, Nothing to report) without touching real sentences that happen to start with the word none.
-     2026.12.02-a: Fill video times learns the college clock. In college mode the match clock stops, so anchor plus minute drifts by every stoppage; Fill now interpolates between the nearest known points in the same half (the kickoff anchors plus every typed video time), and each typed time sharpens the next Fill. US Soccer mode is unchanged, and typed times are never overwritten in either mode. -->
+     2026.12.02-a: Fill video times learns the college clock. In college mode the match clock stops, so anchor plus minute drifts by every stoppage; Fill now interpolates between the nearest known points in the same half (the kickoff anchors plus every typed video time), and each typed time sharpens the next Fill. US Soccer mode is unchanged, and typed times are never overwritten in either mode.
+     2026.12.02-b: the clock stops itself on goals in college mode. Logging a goal pauses the running clock, the Resume tap at the restart stays the coach's, and a golden-goal winner is left to the full-time flow. Cards, injuries and penalty kicks stay manual by choice. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -1750,7 +1751,7 @@ function setLang(l) { LANG = l; try { localStorage.setItem('hub-lang', l); } cat
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-var EVAL_VERSION = '2026.12.02-a';
+var EVAL_VERSION = '2026.12.02-b';
 // College clock (HUB.clockMode 'college'): the big clock counts down and
 // stops when the referee stops it (the Pause button); there is no added
 // time, so the injury buttons stay hidden. Events are still stamped in
@@ -3280,6 +3281,12 @@ function saveGoal() {
   pushEv({ time: msubVal('goal-min'), code:'G', type:'Goal', official:'R', team:goalTSV==='home'?(MD.hName||T("home")):(MD.aName||T("away")),
     player:'', reason:'', notes:document.getElementById('goal-notes').value, flag:0 });
   closeMo('goal-mo'); renderLog();
+  // College: the clock stops on every goal, so logging one pauses it by
+  // itself; the Resume tap at the restart is the coach's. Golden-goal
+  // overtime ends the match instead, and triggerFT already owns that.
+  try {
+    if ((window.HUB && HUB.clockMode) === 'college' && s.running && !(s.half >= 3 && s.homeScore !== s.awayScore)) toggleClock();
+  } catch (eGP) {}
 }
 
 function openPK() {
