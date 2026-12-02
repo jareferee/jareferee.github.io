@@ -86,6 +86,9 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 .film .fchip.on { background: var(--gold); color: var(--bg); }
 .film video { width: 100%; max-height: 420px; margin-top: 10px; border-radius: 10px; background: #000; display: none; }
 .film video.on { display: block; }
+.film .fyt { display: none; margin-top: 10px; position: relative; padding-top: 56.25%; border-radius: 10px; overflow: hidden; background: #000; }
+.film .fyt.on { display: block; }
+.film .fyt iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .refl { margin-top: 12px; border-top: 1.5px solid var(--line); padding-top: 10px; }
 .refl .rh { font-weight: 700; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--gold); }
 .refl .rhint { color: var(--muted); font-size: 12.5px; margin: 2px 0 6px; }
@@ -130,7 +133,7 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 <script src="config.js"></script>
 <script src="homework.js?v=2026.12.02-c"></script>
 <script>
-var CREW_VERSION = '2026.12.02-g';
+var CREW_VERSION = '2026.12.02-h';
 document.getElementById('ver').textContent = CREW_VERSION;
 var T = {
   en: { title: 'Championship Crew Board', sub: 'Womens Soccer National Championship · Decatur, Alabama',
@@ -219,12 +222,19 @@ function noteCard(n) {
     '<div style="margin-top:4px;font-size:15px">' + esc(n.note || '') + '</div>' +
     '<div class="scores">' + esc(n.observer || '') + (n.date ? ' \u00b7 ' + esc(n.date) : '') + '</div></div>';
 }
+function ytParse(url) {
+  // youtu.be/ID?t=123, youtube.com/watch?v=ID&t=123, /embed/ID?start=123
+  var m = String(url).match(/(?:youtu\.be\/|[?&]v=|\/embed\/)([\w-]{6,20})/);
+  if (!m) return null;
+  var s = String(url).match(/[?&](?:t|start)=(\d+)/);
+  return { id: m[1], start: s ? Number(s[1]) : 0 };
+}
 function filmHtml(gid) {
   var cl = (D.clips || []).filter(function (c) { return String(c.game_id) === String(gid); });
   if (!cl.length) return '';
   return '<div class="film"><div class="fh">' + esc(t('filmRoom')) + '</div><div class="fchips">' +
     cl.map(function (c) { return '<button class="fchip" data-clip="' + c.id + '" data-url="' + esc(c.url) + '">' + esc((c.t ? c.t + ' ' : '') + c.label) + ' &#9654;</button>'; }).join('') +
-    '</div><video id="fv-' + gid + '" controls playsinline preload="none"></video></div>';
+    '</div><video id="fv-' + gid + '" controls playsinline preload="none"></video><div class="fyt" id="fy-' + gid + '"></div></div>';
 }
 function hwHtml(gid) {
   var H = (window.HOMEWORK && HOMEWORK.games && HOMEWORK.games[gid]) || null;
@@ -367,14 +377,23 @@ function render() {
   });
   board.querySelectorAll('[data-clip]').forEach(function (b) {
     b.onclick = function () {
-      var film = b.closest('.film'), v = film.querySelector('video');
+      var film = b.closest('.film'), v = film.querySelector('video'), fy = film.querySelector('.fyt');
       var was = b.classList.contains('on');
       film.querySelectorAll('.fchip').forEach(function (x) { x.classList.remove('on'); });
-      if (was) { v.pause(); v.classList.remove('on'); return; }
+      v.pause(); v.classList.remove('on');
+      if (fy) { fy.classList.remove('on'); fy.innerHTML = ''; }
+      if (was) return;
       b.classList.add('on');
-      v.src = b.getAttribute('data-url');
-      v.classList.add('on');
-      v.play().catch(function () {});
+      var url = b.getAttribute('data-url');
+      var yt = ytParse(url);
+      if (yt && fy) {
+        fy.innerHTML = '<iframe src="https://www.youtube.com/embed/' + yt.id + '?start=' + yt.start + '&autoplay=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+        fy.classList.add('on');
+      } else {
+        v.src = url;
+        v.classList.add('on');
+        v.play().catch(function () {});
+      }
     };
   });
   board.querySelectorAll('[data-reflsave]').forEach(function (b) {
