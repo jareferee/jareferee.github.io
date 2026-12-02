@@ -79,6 +79,12 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 .hw .src { color: var(--muted); font-size: 11.5px; margin-top: 10px; }
 .enote { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; font-size: 14.5px; }
 .enote .m { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.refl { margin-top: 12px; border-top: 1.5px solid var(--line); padding-top: 10px; }
+.refl .rh { font-weight: 700; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--gold); }
+.refl .rhint { color: var(--muted); font-size: 12.5px; margin: 2px 0 6px; }
+.refl textarea { width: 100%; box-sizing: border-box; min-height: 64px; font: inherit; font-size: 14px; color: var(--ink); background: var(--card, rgba(255,255,255,.04)); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.refl .rsaved { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.refl .rshow { font-size: 14px; white-space: pre-wrap; margin: 4px 0 6px; }
 .formal { display: none; margin-top: 10px; border-top: 1.5px solid var(--line); padding-top: 10px; }
 .formal.open { display: block; }
 .report hr { border: none; border-top: 1.5px solid var(--line); margin: 8px 0; }
@@ -117,14 +123,14 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 <script src="config.js"></script>
 <script src="homework.js?v=2026.12.02-c"></script>
 <script>
-var CREW_VERSION = '2026.12.02-e';
+var CREW_VERSION = '2026.12.02-f';
 document.getElementById('ver').textContent = CREW_VERSION;
 var T = {
   en: { title: 'Championship Crew Board', sub: 'Womens Soccer National Championship · Decatur, Alabama',
     refresh: 'Refresh', loading: 'Loading the board...', everyone: 'Everyone',
     coachLink: 'Referee coach sign-in', evalFor: 'Evaluation', noteFor: 'Coach note', inProgress: 'In progress',
     complete: 'Complete', drafted: 'Report ready', read: 'Read the evaluation', hide: 'Hide the evaluation',
-    copy: 'Copy', copied: 'Copied', share: 'Send to your phone', shared: 'Sent', hw: 'Homework', hwHide: 'Hide homework', hwPath: 'The road here', hwWeek: 'At the championship', hwWatch: 'For the crew', wrTitle: 'Week in review', hwPrior: 'What this crew has already seen', hwSrc: 'From published box scores and schedules. Cautions listed are the record; any sit-out ruling belongs to the tournament office.', formal: 'The formal report', formalHide: 'Hide the formal report', scores: 'Score', notesH: 'Coaching notes',
+    copy: 'Copy', copied: 'Copied', share: 'Send to your phone', shared: 'Sent', hw: 'Homework', hwHide: 'Hide homework', hwPath: 'The road here', hwWeek: 'At the championship', hwWatch: 'For the crew', refl: 'Your reflection', reflHint: 'What did you see? What would you keep, what would you change? It rides into your next evaluation and your week in review.', reflSave: 'Save reflection', reflOk: 'Saved. It rides into your next evaluation.', reflFail: 'Could not save. Try again.', reflAt: 'Reflection saved', wrTitle: 'Week in review', hwPrior: 'What this crew has already seen', hwSrc: 'From published box scores and schedules. Cautions listed are the record; any sit-out ruling belongs to the tournament office.', formal: 'The formal report', formalHide: 'Hide the formal report', scores: 'Score', notesH: 'Coaching notes',
     moreEvals: 'More evaluations', updated: 'Updated', noGames: 'No games on the board yet.',
     offline: 'The board could not load. Check the connection and pull to refresh.',
     ct: 'CT', roles: { cr: 'REFEREE', ar1: 'AR1', ar2: 'AR2', fourth: '4TH' } },
@@ -132,7 +138,7 @@ var T = {
     refresh: 'Actualizar', loading: 'Cargando el panel...', everyone: 'Todos',
     coachLink: 'Acceso del coach de árbitros', evalFor: 'Evaluación', noteFor: 'Nota del coach', inProgress: 'En curso',
     complete: 'Completa', drafted: 'Informe listo', read: 'Leer la evaluación', hide: 'Ocultar la evaluación',
-    copy: 'Copiar', copied: 'Copiado', share: 'Envíatela', shared: 'Enviada', hw: 'Tarea', hwHide: 'Ocultar tarea', hwPath: 'El camino hasta aquí', hwWeek: 'En el campeonato', hwWatch: 'Para el equipo arbitral', wrTitle: 'Resumen de la semana', hwPrior: 'Lo que este equipo ya vio', hwSrc: 'De los box scores y calendarios publicados. Las amonestaciones listadas son el registro; cualquier suspensión la decide la oficina del torneo.', formal: 'El informe formal', formalHide: 'Ocultar el informe formal', scores: 'Puntuación', notesH: 'Notas de coaching',
+    copy: 'Copiar', copied: 'Copiado', share: 'Envíatela', shared: 'Enviada', hw: 'Tarea', hwHide: 'Ocultar tarea', hwPath: 'El camino hasta aquí', hwWeek: 'En el campeonato', hwWatch: 'Para el equipo arbitral', refl: 'Tu reflexión', reflHint: '¿Qué viste? ¿Qué repetirías y qué cambiarías? Acompaña tu próxima evaluación y tu resumen de la semana.', reflSave: 'Guardar reflexión', reflOk: 'Guardada. Acompaña tu próxima evaluación.', reflFail: 'No se pudo guardar. Intenta de nuevo.', reflAt: 'Reflexión guardada', wrTitle: 'Resumen de la semana', hwPrior: 'Lo que este equipo ya vio', hwSrc: 'De los box scores y calendarios publicados. Las amonestaciones listadas son el registro; cualquier suspensión la decide la oficina del torneo.', formal: 'El informe formal', formalHide: 'Ocultar el informe formal', scores: 'Puntuación', notesH: 'Notas de coaching',
     moreEvals: 'Más evaluaciones', updated: 'Actualizado', noGames: 'Aún no hay partidos en el panel.',
     offline: 'El panel no pudo cargar. Revisa la conexión y actualiza.',
     ct: 'CT', roles: { cr: 'ARBITRO', ar1: 'AR1', ar2: 'AR2', fourth: '4TO' } }
@@ -234,6 +240,12 @@ function evalCard(e, myNotes, gLbl) {
       '<div class="report" id="rep-' + e.id + '">' + reportHtml(sp.letter) +
         (sp.formal ? '<button class="rbtn" data-formal="' + e.id + '">' + esc(t('formal')) + '</button>' +
           '<div class="formal" id="fm-' + e.id + '">' + reportHtml(sp.formal) + '</div>' : '') +
+        '<div class="refl"><div class="rh">' + esc(t('refl')) + '</div>' +
+          (e.reflection ? '<div class="rshow">' + esc(e.reflection) + '</div><div class="rsaved">' + esc(t('reflAt')) + (e.reflection_at ? ' \u00b7 ' + esc(String(e.reflection_at).slice(0, 10)) : '') + '</div>' : '') +
+          '<div class="rhint">' + esc(t('reflHint')) + '</div>' +
+          '<textarea class="refl-ta" id="rta-' + e.id + '">' + esc(e.reflection || '') + '</textarea>' +
+          '<button class="rbtn" data-reflsave="' + e.id + '">' + esc(t('reflSave')) + '</button>' +
+          '<span class="rsaved" id="rmsg-' + e.id + '"></span></div>' +
       '</div>' : '') +
     (myNotes && myNotes.length ? myNotes.map(function (n) {
       return '<div class="enote">' + esc(n.note || '') + '<span class="m">' + esc(t('noteFor')) + (n.observer ? ' \u00b7 ' + esc(n.observer) : '') + (n.date ? ' \u00b7 ' + esc(n.date) : '') + '</span></div>';
@@ -244,6 +256,8 @@ function render() {
   var board = document.getElementById('board');
   var openReps = Array.prototype.map.call(document.querySelectorAll('.report.open'), function (el) { return el.id; });
   var openHw = Array.prototype.map.call(document.querySelectorAll('.hw.open'), function (el) { return el.id; });
+  var reflDrafts = {};
+  document.querySelectorAll('.refl-ta').forEach(function (el) { if (el.value) reflDrafts[el.id] = el.value; });
   var keepY = window.scrollY;
   var names = {};
   D.games.forEach(function (g) { ['cr', 'ar1', 'ar2', 'fourth'].forEach(function (r) { if (g[r]) names[g[r].trim()] = 1; }); });
@@ -306,6 +320,10 @@ function render() {
     '<div class="notes-h">' + esc(t('notesH')) + '</div>' + notes.map(function (n) {
       return '<div class="note"><b>' + esc(n.ref_name || '') + '</b> · ' + esc(n.note || '') + '<div class="m">' + esc(n.date || '') + (n.observer ? ' · ' + esc(n.observer) : '') + '</div></div>';
     }).join('') : '';
+  Object.keys(reflDrafts).forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el && !el.value) el.value = reflDrafts[id];
+  });
   openHw.forEach(function (id) {
     var p = document.getElementById(id); if (!p) return;
     p.classList.add('open');
@@ -331,6 +349,21 @@ function render() {
       b.textContent = open ? t('hide') : t('read');
       var cb = board.querySelector('[data-copy="' + id + '"]'); if (cb) cb.style.display = open ? '' : 'none';
       var shb = board.querySelector('[data-share="' + id + '"]'); if (shb) shb.style.display = open ? '' : 'none';
+    };
+  });
+  board.querySelectorAll('[data-reflsave]').forEach(function (b) {
+    b.onclick = async function () {
+      var id = b.getAttribute('data-reflsave');
+      var ta = document.getElementById('rta-' + id), msg = document.getElementById('rmsg-' + id);
+      var txt = ta && ta.value ? ta.value.trim() : '';
+      if (!txt) return;
+      b.disabled = true;
+      try {
+        var r = await sb.rpc('naia_reflect', { p_eval: Number(id), p_text: txt });
+        msg.textContent = (r.data === 'ok') ? t('reflOk') : t('reflFail');
+        if (r.data === 'ok') load();
+      } catch (e2) { msg.textContent = t('reflFail'); }
+      b.disabled = false;
     };
   });
   board.querySelectorAll('[data-hw]').forEach(function (b) {
