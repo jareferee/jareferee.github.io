@@ -1,4 +1,6 @@
-// homework.js · 2026-12-02 b · match homework for the quarterfinal crews
+// homework.js · 2026-12-02 c · match homework for the quarterfinal crews
+// c: the crew-prior lines use the officials' names, by the coach's
+// choice: the names are already on the card as the crew.
 // b: head coaches from the schools' own 2026 pages; what this crew has
 // already seen, from the R16 assignments.
 // Facts only, from published box scores and team schedules on the
@@ -9,7 +11,7 @@ window.HOMEWORK = {
   built: '2026-12-02',
   games: {
     309: {
-      crewPrior: ['The middle and two of the crew already know these teams: the referee ran College of Idaho\u0027s R16, with AR1 on the line and the 4th in the technical area. The 4th official refereed Central Methodist\u0027s two-overtime kicks marathon, with AR1 and the referee working it.'],
+      crewPrior: ['Collins refereed College of Idaho\u0027s R16 win, with Wawrzyniak on a line and Tornes in the technical area.', 'Tornes refereed Central Methodist\u0027s two-overtime kicks marathon, with Wawrzyniak on a line and Collins in the technical area.', 'Martinez comes to both teams fresh.'],
       meeting: 'No meeting between these two this season.',
       teams: [
         { coach: 'Head coach Brian Smith', name: 'College of Idaho', tag: '#16 seed · 19-3 · won their last ten',
@@ -23,7 +25,7 @@ window.HOMEWORK = {
       ]
     },
     310: {
-      crewPrior: ['AR2 is the crew\u0027s scout: the only official who saw either side in the R16, running a line in both the Marian and Cumberlands wins.'],
+      crewPrior: ['Martinez is the crew\u0027s scout: a line in both the Marian and Cumberlands R16 wins.', 'Tornes, Wawrzyniak and Collins come to both teams fresh.'],
       meeting: 'No meeting between these two this season.',
       teams: [
         { coach: 'Head coach Justin Sullivan', name: 'Marian', tag: '#4 seed · 15-3-3',
@@ -37,7 +39,7 @@ window.HOMEWORK = {
       ]
     },
     311: {
-      crewPrior: ['The 4th official saw both teams in the R16: refereed Lindsey Wilson\u0027s 2-0 and worked the technical area on Indiana Wesleyan\u0027s 1-0. The rest of the crew comes to both teams fresh.'],
+      crewPrior: ['Giza saw both teams in the R16: refereed Lindsey Wilson\u0027s 2-0 and worked the technical area on Indiana Wesleyan\u0027s 1-0.', 'Sanchez, Bergum and Steiner come to both teams fresh.'],
       meeting: 'No meeting between these two this season.',
       teams: [
         { coach: 'Head coach Hannah Shay', name: 'Indiana Wesleyan', tag: '#2 seed · 8-0-2 in their last ten',
@@ -51,7 +53,7 @@ window.HOMEWORK = {
       ]
     },
     312: {
-      crewPrior: ['Fresh eyes in the middle, informed everywhere else: the referee saw neither team in the R16, while the 4th refereed Grace\u0027s red card game, AR1 refereed Spring Arbor, and AR2 ran lines in both.'],
+      crewPrior: ['Sanchez refereed Grace\u0027s red card game and worked Spring Arbor\u0027s technical area.', 'Steiner refereed Spring Arbor and worked Grace\u0027s technical area.', 'Bergum ran a line in both games.', 'Giza comes to both teams fresh for the middle.'],
       meeting: 'REMATCH: these two played Oct 14 at Spring Arbor and drew 0-0. Conference rivals who know each other well.',
       teams: [
         { coach: 'Head coach Michael Voss, 20 seasons, program wins leader', name: 'Grace', tag: '#3 seed · 7-1-2 in their last ten',
