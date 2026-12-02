@@ -18,7 +18,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.02-c';
+  var VERSION = '2026.12.02-d';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey);
   // Unexpected client errors report themselves (135); five per page
@@ -2514,7 +2514,10 @@
     } else {
       cd.style.display = 'none';
       // No game today: the next one leads the screen instead of a shrug.
-      var plainNo = '<div class="card"><div class="disp" style="font-size:28px">' + esc(t('noGamesToday')) + '</div><div class="hint">' + esc(t('noGamesHint')) + '</div></div>';
+      // Championship staff (2026.12.02-d): the coach's day leads with the
+      // work, not an empty referee card.
+      var champStaff = C.championship && iCan('coaching');
+      var plainNo = champStaff ? '' : '<div class="card"><div class="disp" style="font-size:28px">' + esc(t('noGamesToday')) + '</div><div class="hint">' + esc(t('noGamesHint')) + '</div></div>';
       if (DAYNEXT.at === todayStr() && DAYNEXT.g === null) { $('nextCard').innerHTML = plainNo; }
       else if (DAYNEXT.at === todayStr() && DAYNEXT.g) { $('nextCard').innerHTML = heroHtml(DAYNEXT.g); }
       else {
@@ -2545,7 +2548,7 @@
     var note = S.notes[0];
     if (note) markRead([note]);
     $('noteBox').innerHTML = note ? '<div class="note"><div class="who">' + esc(note.observer || '') + (note.rater_role ? ', ' + esc(note.rater_role) : '') + (note.date ? ', ' + esc(t('noteFrom')) + ' ' + esc(dayLong(note.date)) : '') + '</div><div class="text">' + esc(note.final_note || note.cleaned_note || '') + '</div><a href="#notes">' + esc(t('allNotes')) + '</a></div>'
-      : '<div class="note"><div class="text hint">' + esc(t('noNotes')) + '</div></div>';
+      : (C.championship && iCan('coaching')) ? '' : '<div class="note"><div class="text hint">' + esc(t('noNotes')) + '</div></div>';
     var lateLine = (S.lateOpen || []).length ? '<a class="rowbtn" href="#ops" style="margin-top:10px;border-color:var(--red)"><span><span class="t">' + esc(t('lateOpenTitle').replace('{n}', S.lateOpen.length)) + '</span><br><span class="s">' + esc(S.lateOpen.map(function (l) { return l.ref_name + ', ' + (l.venue || '') + (l.field ? ' ' + fieldShort(l.field) : '') + ', ' + (l.eta_min || '') + ' min'; }).slice(0, 3).join('. ')) + '</span></span></a>' : '';
     var evalLine = (S.evalWaiting || []).length ? '<a class="rowbtn" href="#center/evals" style="margin-top:10px;border-color:var(--red)"><span><span class="t">' + esc(t('evalWaitingTitle').replace('{n}', S.evalWaiting.length)) + '</span><br><span class="s">' + esc(S.evalWaiting.slice(0, 3).map(function (q) { return q.ref_name + ', ' + dayShort(q.game_date); }).join('. ')) + '</span></span></a>' : '';
     $('staffLine').innerHTML = lateLine + evalLine + ((S.staffMsgs || []).length ? '<a class="rowbtn" href="#ops" data-tab="staff" style="margin-top:10px;border-color:var(--gold)"><span><span class="t">' + esc(t('smTodayTitle').replace('{n}', S.staffMsgs.length)) + '</span><br><span class="s">' + esc((S.staffMsgs[0].from_name || '') + ': ' + S.staffMsgs[0].body.slice(0, 90)) + '</span></span></a>' : '');
@@ -2611,7 +2614,7 @@
       $('viewAsGo').onclick = runViewAs;
     }
     $('evalsEntry').innerHTML = iCan('evaluations') ? '<a class="rowbtn" href="#coach" style="margin-top:8px"><span><span class="t">' + esc(t('myEvalsTitle')) + '</span>' + (S.myEvalsOpenN ? ' <span class="pillbadge">' + (S.myEvalsOpenN > 99 ? '99+' : S.myEvalsOpenN) + '</span>' : '') + '<br><span class="s">' + esc(t('evalsEntryHint')) + '</span></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>' : '';
-    $('eodEntry').innerHTML = canEod() ? '<a class="rowbtn" href="#eod" style="margin-top:8px"><span><span class="t">' + esc(t('eodEntry')) + '</span>' + pillBadge('pay') + '<br><span class="s">' + esc(t('eodEntryHint')) + '</span></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>' : '';
+    $('eodEntry').innerHTML = (canEod() && !C.championship) ? '<a class="rowbtn" href="#eod" style="margin-top:8px"><span><span class="t">' + esc(t('eodEntry')) + '</span>' + pillBadge('pay') + '<br><span class="s">' + esc(t('eodEntryHint')) + '</span></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>' : '';
     $('setupEntry').innerHTML = iCan('setup') ? '<a class="rowbtn" href="#setup" style="margin-top:8px"><span><span class="t">' + esc(t('setupEntry')) + '</span><br><span class="s">' + esc(t('setupEntryHint')) + '</span></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>' : '';
     $('peopleEntry').innerHTML = iCan('people') ? '<a class="rowbtn" href="#people" style="margin-top:8px"><span><span class="t">' + esc(t('peopleEntry')) + '</span>' + pillBadge('names') + '<br><span class="s">' + esc(t('peopleEntryHint')) + '</span></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>' : '';
     wireFeedback();
