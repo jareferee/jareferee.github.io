@@ -133,7 +133,7 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 <script src="config.js"></script>
 <script src="homework.js?v=2026.12.02-c"></script>
 <script>
-var CREW_VERSION = '2026.12.02-h';
+var CREW_VERSION = '2026.12.02-i';
 document.getElementById('ver').textContent = CREW_VERSION;
 var T = {
   en: { title: 'Championship Crew Board', sub: 'Womens Soccer National Championship · Decatur, Alabama',
@@ -227,7 +227,8 @@ function ytParse(url) {
   var m = String(url).match(/(?:youtu\.be\/|[?&]v=|\/embed\/)([\w-]{6,20})/);
   if (!m) return null;
   var s = String(url).match(/[?&](?:t|start)=(\d+)/);
-  return { id: m[1], start: s ? Number(s[1]) : 0 };
+  var e = String(url).match(/[?&]end=(\d+)/);
+  return { id: m[1], start: s ? Number(s[1]) : 0, end: e ? Number(e[1]) : 0 };
 }
 function filmHtml(gid) {
   var cl = (D.clips || []).filter(function (c) { return String(c.game_id) === String(gid); });
@@ -387,7 +388,7 @@ function render() {
       var url = b.getAttribute('data-url');
       var yt = ytParse(url);
       if (yt && fy) {
-        fy.innerHTML = '<iframe src="https://www.youtube.com/embed/' + yt.id + '?start=' + yt.start + '&autoplay=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+        fy.innerHTML = '<iframe src="https://www.youtube.com/embed/' + yt.id + '?start=' + yt.start + (yt.end ? '&end=' + yt.end : '') + '&autoplay=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
         fy.classList.add('on');
       } else {
         v.src = url;
