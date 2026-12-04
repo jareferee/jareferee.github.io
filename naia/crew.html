@@ -45,6 +45,12 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 .chip.on { border-color: var(--navy); background: var(--navy); color: #FFFFFF; }
 @media (prefers-color-scheme: dark) { .chip.on { background: var(--gold); border-color: var(--gold); color: #1B1F2A; } }
 .day { font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 22px; color: var(--navy); margin: 22px 0 8px; }
+.dayhead { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 14px 0 0; cursor: pointer; font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 19px; color: var(--navy); }
+.dayhead .n { margin-left: auto; font: 700 13px var(--body); font-style: normal; color: var(--muted); }
+.dayhead .ch { font-style: normal; font-size: 14px; color: var(--muted); transition: transform .15s; }
+.dayblock.open .dayhead .ch { transform: rotate(90deg); }
+.daybody { display: none; }
+.dayblock.open .daybody { display: block; }
 .game { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 10px 0; }
 .game.dim { opacity: .45; }
 .game .top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -131,9 +137,9 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="homework.js?v=2026.12.02-c"></script>
+<script src="homework.js?v=2026.12.04-d"></script>
 <script>
-var CREW_VERSION = '2026.12.02-i';
+var CREW_VERSION = '2026.12.04-a';
 document.getElementById('ver').textContent = CREW_VERSION;
 var T = {
   en: { title: 'Championship Crew Board', sub: 'Womens Soccer National Championship · Decatur, Alabama',
@@ -142,6 +148,7 @@ var T = {
     complete: 'Complete', drafted: 'Report ready', read: 'Read the evaluation', hide: 'Hide the evaluation',
     copy: 'Copy', copied: 'Copied', share: 'Send to your phone', shared: 'Sent', hw: 'Homework', hwHide: 'Hide homework', hwPath: 'The road here', hwWeek: 'At the championship', hwWatch: 'For the crew', filmRoom: 'Film room', refl: 'Your reflection', reflHint: 'What did you see? What would you keep, what would you change? It rides into your next evaluation and your week in review.', reflSave: 'Save reflection', reflOk: 'Saved. It rides into your next evaluation.', reflFail: 'Could not save. Try again.', reflAt: 'Reflection saved', wrTitle: 'Week in review', hwPrior: 'What this crew has already seen', hwSrc: 'From published box scores and schedules. Cautions listed are the record; any sit-out ruling belongs to the tournament office.', formal: 'The formal report', formalHide: 'Hide the formal report', scores: 'Score', notesH: 'Coaching notes',
     moreEvals: 'More evaluations', updated: 'Updated', noGames: 'No games on the board yet.',
+    played: 'Played', gameOne: 'game', gameMany: 'games',
     offline: 'The board could not load. Check the connection and pull to refresh.',
     ct: 'CT', roles: { cr: 'REFEREE', ar1: 'AR1', ar2: 'AR2', fourth: '4TH' } },
   es: { title: 'Panel del Cuerpo Arbitral', sub: 'Campeonato Nacional Femenil de Futbol · Decatur, Alabama',
@@ -150,6 +157,7 @@ var T = {
     complete: 'Completa', drafted: 'Informe listo', read: 'Leer la evaluación', hide: 'Ocultar la evaluación',
     copy: 'Copiar', copied: 'Copiado', share: 'Envíatela', shared: 'Enviada', hw: 'Tarea', hwHide: 'Ocultar tarea', hwPath: 'El camino hasta aquí', hwWeek: 'En el campeonato', hwWatch: 'Para el equipo arbitral', filmRoom: 'Sala de video', refl: 'Tu reflexión', reflHint: '¿Qué viste? ¿Qué repetirías y qué cambiarías? Acompaña tu próxima evaluación y tu resumen de la semana.', reflSave: 'Guardar reflexión', reflOk: 'Guardada. Acompaña tu próxima evaluación.', reflFail: 'No se pudo guardar. Intenta de nuevo.', reflAt: 'Reflexión guardada', wrTitle: 'Resumen de la semana', hwPrior: 'Lo que este equipo ya vio', hwSrc: 'De los box scores y calendarios publicados. Las amonestaciones listadas son el registro; cualquier suspensión la decide la oficina del torneo.', formal: 'El informe formal', formalHide: 'Ocultar el informe formal', scores: 'Puntuación', notesH: 'Notas de coaching',
     moreEvals: 'Más evaluaciones', updated: 'Actualizado', noGames: 'Aún no hay partidos en el panel.',
+    played: 'Jugados', gameOne: 'partido', gameMany: 'partidos',
     offline: 'El panel no pudo cargar. Revisa la conexión y actualiza.',
     ct: 'CT', roles: { cr: 'ARBITRO', ar1: 'AR1', ar2: 'AR2', fourth: '4TO' } }
 };
@@ -281,6 +289,7 @@ function render() {
   var board = document.getElementById('board');
   var openReps = Array.prototype.map.call(document.querySelectorAll('.report.open'), function (el) { return el.id; });
   var openHw = Array.prototype.map.call(document.querySelectorAll('.hw.open'), function (el) { return el.id; });
+  var openDays = Array.prototype.map.call(document.querySelectorAll('.dayblock.open'), function (el) { return el.id; });
   var reflDrafts = {};
   document.querySelectorAll('.refl-ta').forEach(function (el) { if (el.value) reflDrafts[el.id] = el.value; });
   var keepY = window.scrollY;
@@ -300,7 +309,38 @@ function render() {
   (D.evals || []).forEach(function (e) { if (e.game_id) (byGame[e.game_id] = byGame[e.game_id] || []).push(e); });
   var byGameN = {};
   (D.notes || []).forEach(function (n) { if (n.game_id) (byGameN[n.game_id] = byGameN[n.game_id] || []).push(n); });
-  var html = '', lastDay = '';
+  var fkey = key(FILTER);
+  var html = '';
+  function gameCard(g) {
+    var mine = !fkey || ['cr', 'ar1', 'ar2', 'fourth'].some(function (r) { return key(g[r]) === fkey; });
+    var crew = ['cr', 'ar1', 'ar2', 'fourth'].map(function (r) {
+      return '<div class="c' + (fkey && key(g[r]) === fkey ? ' hl' : '') + '"><span class="r">' + t('roles')[r] + '</span><br>' + esc(g[r] || '') + '</div>';
+    }).join('');
+    var evs = (byGame[g.game_id] || []).filter(function (e) { return !fkey || key(e.ref_name) === fkey; });
+    var ntsAll = (byGameN[g.game_id] || []).filter(function (n) { return !fkey || key(n.ref_name) === fkey; });
+    // Coach notes sit with their official's evaluation, so a referee's
+    // card reads as one story. Notes with no evaluation keep a card.
+    var used = {};
+    var notesFor = function (e) { return ntsAll.filter(function (n, i) { if (key(n.ref_name) === key(e.ref_name)) { used[i] = 1; return true; } return false; }); };
+    var gLbl = (g.game_num ? g.game_num + ' \u00b7 ' : '') + (g.home || '') + ' v ' + (g.away || '');
+    return '<div class="game' + (mine ? '' : ' dim') + '">' +
+      '<div class="top"><span class="ko">' + esc(koLabel(g.kickoff)) + '</span><span class="num">' + esc(g.game_num || '') + '</span></div>' +
+      '<div class="match">' + esc(g.home || '') + ' v ' + esc(g.away || '') + '</div>' +
+      '<div class="crew">' + crew + '</div>' + hwHtml(g.game_id) + filmHtml(g.game_id) +
+      evs.map(function (e) { return evalCard(e, notesFor(e), gLbl); }).join('') +
+      ntsAll.filter(function (n, i) { return !used[i]; }).map(noteCard).join('') + '</div>';
+  }
+  // The next games sit right under the bulletin; played days collapse
+  // underneath so nobody scrolls the whole tournament to find tomorrow.
+  var now = new Date();
+  var todayStr = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+  var upcoming = D.games.filter(function (g) { return (g.date || '') >= todayStr; });
+  var past = D.games.filter(function (g) { return (g.date || '') < todayStr; });
+  var lastDay = '';
+  upcoming.forEach(function (g) {
+    if (g.date !== lastDay) { lastDay = g.date; html += '<div class="day">' + esc(dayLabel(g.date)) + '</div>'; }
+    html += gameCard(g);
+  });
   var wk = (D.weeks || []).filter(function (x) { return !fkey || key(x.ref_name) === fkey; });
   if (wk.length) {
     html += '<div class="day">' + esc(t('wrTitle')) + '</div>';
@@ -314,29 +354,17 @@ function render() {
         '<div class="report" id="rep-' + id + '">' + reportHtml(x.review || '') + '</div></div></div>';
     });
   }
-  var fkey = key(FILTER);
-  if (!D.games.length) html = '<div class="empty">' + esc(t('noGames')) + '</div>';
-  D.games.forEach(function (g) {
-    if (g.date !== lastDay) { lastDay = g.date; html += '<div class="day">' + esc(dayLabel(g.date)) + '</div>'; }
-    var mine = !fkey || ['cr', 'ar1', 'ar2', 'fourth'].some(function (r) { return key(g[r]) === fkey; });
-    var crew = ['cr', 'ar1', 'ar2', 'fourth'].map(function (r) {
-      return '<div class="c' + (fkey && key(g[r]) === fkey ? ' hl' : '') + '"><span class="r">' + t('roles')[r] + '</span><br>' + esc(g[r] || '') + '</div>';
-    }).join('');
-    var evs = (byGame[g.game_id] || []).filter(function (e) { return !fkey || key(e.ref_name) === fkey; });
-    var ntsAll = (byGameN[g.game_id] || []).filter(function (n) { return !fkey || key(n.ref_name) === fkey; });
-    // Coach notes sit with their official's evaluation, so a referee's
-    // card reads as one story. Notes with no evaluation keep a card.
-    var used = {};
-    var notesFor = function (e) { return ntsAll.filter(function (n, i) { if (key(n.ref_name) === key(e.ref_name)) { used[i] = 1; return true; } return false; }); };
-    var nts = [];
-    var gLbl = (g.game_num ? g.game_num + ' \u00b7 ' : '') + (g.home || '') + ' v ' + (g.away || '');
-    html += '<div class="game' + (mine ? '' : ' dim') + '">' +
-      '<div class="top"><span class="ko">' + esc(koLabel(g.kickoff)) + '</span><span class="num">' + esc(g.game_num || '') + '</span></div>' +
-      '<div class="match">' + esc(g.home || '') + ' v ' + esc(g.away || '') + '</div>' +
-      '<div class="crew">' + crew + '</div>' + hwHtml(g.game_id) + filmHtml(g.game_id) +
-      evs.map(function (e) { return evalCard(e, notesFor(e), gLbl); }).join('') +
-      ntsAll.filter(function (n, i) { return !used[i]; }).map(noteCard).join('') + '</div>';
+  var byDay = {};
+  past.forEach(function (g) { (byDay[g.date] = byDay[g.date] || []).push(g); });
+  Object.keys(byDay).sort().reverse().forEach(function (d) {
+    var gs = byDay[d];
+    var count = gs.length + ' ' + t(gs.length === 1 ? 'gameOne' : 'gameMany');
+    html += '<div class="dayblock" id="day-' + esc(d) + '">' +
+      '<button class="dayhead"><span class="ch">\u25b6</span>' + esc(dayLabel(d)) +
+      '<span class="n">' + esc(t('played')) + ' \u00b7 ' + esc(count) + '</span></button>' +
+      '<div class="daybody">' + gs.map(gameCard).join('') + '</div></div>';
   });
+  if (!D.games.length) html = '<div class="empty">' + esc(t('noGames')) + '</div>';
   var loose = (D.evals || []).filter(function (e) { return !e.game_id && (!fkey || key(e.ref_name) === fkey); });
   if (loose.length) html += '<div class="day">' + esc(t('moreEvals')) + '</div>' + loose.map(function (e) { return '<div class="game">' + evalCard(e, [], '') + '</div>'; }).join('');
   board.innerHTML = html;
@@ -365,6 +393,13 @@ function render() {
     if (cb) cb.style.display = '';
     var shb = board.querySelector('[data-share="' + rid + '"]');
     if (shb) shb.style.display = '';
+  });
+  openDays.forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.add('open');
+  });
+  board.querySelectorAll('.dayhead').forEach(function (b) {
+    b.onclick = function () { b.parentElement.classList.toggle('open'); };
   });
   window.scrollTo(0, keepY);
   board.querySelectorAll('[data-read]').forEach(function (b) {
