@@ -139,7 +139,7 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 <script src="config.js"></script>
 <script src="homework.js?v=2026.12.04-d"></script>
 <script>
-var CREW_VERSION = '2026.12.04-a';
+var CREW_VERSION = '2026.12.04-b';
 document.getElementById('ver').textContent = CREW_VERSION;
 var T = {
   en: { title: 'Championship Crew Board', sub: 'Womens Soccer National Championship · Decatur, Alabama',
@@ -148,7 +148,7 @@ var T = {
     complete: 'Complete', drafted: 'Report ready', read: 'Read the evaluation', hide: 'Hide the evaluation',
     copy: 'Copy', copied: 'Copied', share: 'Send to your phone', shared: 'Sent', hw: 'Homework', hwHide: 'Hide homework', hwPath: 'The road here', hwWeek: 'At the championship', hwWatch: 'For the crew', filmRoom: 'Film room', refl: 'Your reflection', reflHint: 'What did you see? What would you keep, what would you change? It rides into your next evaluation and your week in review.', reflSave: 'Save reflection', reflOk: 'Saved. It rides into your next evaluation.', reflFail: 'Could not save. Try again.', reflAt: 'Reflection saved', wrTitle: 'Week in review', hwPrior: 'What this crew has already seen', hwSrc: 'From published box scores and schedules. Cautions listed are the record; any sit-out ruling belongs to the tournament office.', formal: 'The formal report', formalHide: 'Hide the formal report', scores: 'Score', notesH: 'Coaching notes',
     moreEvals: 'More evaluations', updated: 'Updated', noGames: 'No games on the board yet.',
-    played: 'Played', gameOne: 'game', gameMany: 'games',
+    played: 'Played', gameOne: 'game', gameMany: 'games', wrOne: 'review', wrMany: 'reviews',
     offline: 'The board could not load. Check the connection and pull to refresh.',
     ct: 'CT', roles: { cr: 'REFEREE', ar1: 'AR1', ar2: 'AR2', fourth: '4TH' } },
   es: { title: 'Panel del Cuerpo Arbitral', sub: 'Campeonato Nacional Femenil de Futbol · Decatur, Alabama',
@@ -157,7 +157,7 @@ var T = {
     complete: 'Completa', drafted: 'Informe listo', read: 'Leer la evaluación', hide: 'Ocultar la evaluación',
     copy: 'Copiar', copied: 'Copiado', share: 'Envíatela', shared: 'Enviada', hw: 'Tarea', hwHide: 'Ocultar tarea', hwPath: 'El camino hasta aquí', hwWeek: 'En el campeonato', hwWatch: 'Para el equipo arbitral', filmRoom: 'Sala de video', refl: 'Tu reflexión', reflHint: '¿Qué viste? ¿Qué repetirías y qué cambiarías? Acompaña tu próxima evaluación y tu resumen de la semana.', reflSave: 'Guardar reflexión', reflOk: 'Guardada. Acompaña tu próxima evaluación.', reflFail: 'No se pudo guardar. Intenta de nuevo.', reflAt: 'Reflexión guardada', wrTitle: 'Resumen de la semana', hwPrior: 'Lo que este equipo ya vio', hwSrc: 'De los box scores y calendarios publicados. Las amonestaciones listadas son el registro; cualquier suspensión la decide la oficina del torneo.', formal: 'El informe formal', formalHide: 'Ocultar el informe formal', scores: 'Puntuación', notesH: 'Notas de coaching',
     moreEvals: 'Más evaluaciones', updated: 'Actualizado', noGames: 'Aún no hay partidos en el panel.',
-    played: 'Jugados', gameOne: 'partido', gameMany: 'partidos',
+    played: 'Jugados', gameOne: 'partido', gameMany: 'partidos', wrOne: 'resumen', wrMany: 'resúmenes',
     offline: 'El panel no pudo cargar. Revisa la conexión y actualiza.',
     ct: 'CT', roles: { cr: 'ARBITRO', ar1: 'AR1', ar2: 'AR2', fourth: '4TO' } }
 };
@@ -343,16 +343,20 @@ function render() {
   });
   var wk = (D.weeks || []).filter(function (x) { return !fkey || key(x.ref_name) === fkey; });
   if (wk.length) {
-    html += '<div class="day">' + esc(t('wrTitle')) + '</div>';
-    wk.forEach(function (x, i) {
+    var wkCount = wk.length + ' ' + t(wk.length === 1 ? 'wrOne' : 'wrMany');
+    var wkCards = wk.map(function (x, i) {
       var id = 'w' + i;
       SHARETXT[id] = t('wrTitle') + ' \u00b7 ' + (x.ref_name || '') + '\n\n' + (x.review || '');
-      html += '<div class="game"><div class="eval"><div class="eh"><span class="who">' + esc(t('wrTitle')) + ' \u00b7 ' + esc(x.ref_name || '') + '</span><span class="pill draft">' + esc(t('drafted')) + '</span></div>' +
+      return '<div class="game"><div class="eval"><div class="eh"><span class="who">' + esc(t('wrTitle')) + ' \u00b7 ' + esc(x.ref_name || '') + '</span><span class="pill draft">' + esc(t('drafted')) + '</span></div>' +
         '<button class="rbtn" data-read="' + id + '">' + esc(t('read')) + '</button>' +
         '<button class="rbtn" data-share="' + id + '" style="display:none">' + esc(t('share')) + '</button>' +
         '<button class="rbtn" data-copy="' + id + '" style="display:none">' + esc(t('copy')) + '</button>' +
         '<div class="report" id="rep-' + id + '">' + reportHtml(x.review || '') + '</div></div></div>';
-    });
+    }).join('');
+    html += '<div class="dayblock" id="day-weeks">' +
+      '<button class="dayhead"><span class="ch">\u25b6</span>' + esc(t('wrTitle')) +
+      '<span class="n">' + esc(wkCount) + '</span></button>' +
+      '<div class="daybody">' + wkCards + '</div></div>';
   }
   var byDay = {};
   past.forEach(function (g) { (byDay[g.date] = byDay[g.date] || []).push(g); });
