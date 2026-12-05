@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F1F4F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#071527" media="(prefers-color-scheme: dark)">
+<title>College Cup Crew Board</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* crew.html · NCAA Division I Mens and Womens College Cup crew board · 2026-11-29
+   One open page for the whole crew: games, crews, evaluations, notes.
+   No sign-in. Everything on it comes from the ncaa_board() function. */
+:root {
+  --bg: #F2F5FA; --surface: #FFFFFF; --ink: #15213A; --muted: #46506A;
+  --line: #D4DCE9; --navy: #004990; --red: #C8102E; --gold: #B01220;
+  --green: #1E7B3A; --chipbg: #FFFFFF; --onnavy: #FFFFFF;
+  --disp: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #06182E; --surface: #0C2F5E; --ink: #FFFFFF; --muted: #BFD0E8;
+    --line: #1E4E94; --navy: #FFFFFF; --gold: #FF7B81; --green: #3DBA63;
+    --red: #E0607A; --chipbg: #0C2F5E;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); padding-bottom: 48px; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 16px; }
+.disp { font-family: var(--disp); font-style: italic; font-weight: 800; }
+.hdr { background: var(--surface); border-bottom: 3px solid var(--red); padding: 18px 0 14px; }
+.hdr .wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.logo-chip { background: #FFFFFF; border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; }
+.logo-chip img { display: block; height: 46px; width: auto; }
+.hdr h1 { font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 30px; line-height: 1.05; color: var(--navy); }
+.hdr .sub { color: var(--muted); font-size: 14px; }
+.hdr .tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.linkbtn { background: none; border: none; color: var(--gold); font: 700 14px var(--body); cursor: pointer; padding: 8px; }
+.bulletin { margin: 14px 0 0; background: var(--surface); border: 1.5px solid var(--gold); border-radius: 12px; padding: 12px 14px; }
+.bulletin b { display: block; }
+.bulletin .s { color: var(--muted); font-size: 14.5px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 4px; }
+.chip { border: 1.5px solid var(--line); background: var(--chipbg); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: 700 14px var(--body); cursor: pointer; }
+.chip.on { border-color: var(--navy); background: var(--navy); color: #FFFFFF; }
+@media (prefers-color-scheme: dark) { .chip.on { background: var(--gold); border-color: var(--gold); color: #1B1F2A; } }
+.day { font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 22px; color: var(--navy); margin: 22px 0 8px; }
+.dayhead { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 14px 0 0; cursor: pointer; font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 19px; color: var(--navy); }
+.dayhead .n { margin-left: auto; font: 700 13px var(--body); font-style: normal; color: var(--muted); }
+.dayhead .ch { font-style: normal; font-size: 14px; color: var(--muted); transition: transform .15s; }
+.dayblock.open .dayhead .ch { transform: rotate(90deg); }
+.daybody { display: none; }
+.dayblock.open .daybody { display: block; }
+.game { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 10px 0; }
+.game.dim { opacity: .45; }
+.game .top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.game .ko { font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 20px; color: var(--gold); }
+.game .num { color: var(--muted); font-size: 13px; }
+.game .match { font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 24px; line-height: 1.1; margin: 2px 0 8px; }
+.crew { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 12px; }
+.crew .c { font-size: 14.5px; }
+.crew .r { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+.crew .c.hl { color: var(--gold); font-weight: 700; }
+.eval { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.eval .eh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.eval .who { font-weight: 700; }
+.pill { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 10px; border: 1.5px solid var(--line); color: var(--muted); }
+.pill.done { border-color: var(--green); color: var(--green); }
+.pill.draft { border-color: var(--gold); color: var(--gold); }
+.scores { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.scores b { color: var(--ink); }
+.rbtn { margin-top: 8px; background: none; border: 1.5px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 7px 14px; font: 700 13px var(--body); cursor: pointer; }
+.report { display: none; margin-top: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; white-space: pre-wrap; overflow-wrap: break-word; }
+.report.open { display: block; }
+.hw { display: none; margin-top: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.hw.open { display: block; }
+.hw .meet { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.hw .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 640px) { .hw .cols { grid-template-columns: 1fr; } }
+.hw .tn { font-weight: 800; font-size: 15px; }
+.hw .tg { color: var(--muted); font-size: 12.5px; margin-bottom: 6px; }
+.hw .sh { font-weight: 700; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--gold); margin: 8px 0 2px; }
+.hw li { font-size: 13.5px; margin: 3px 0 3px 0; }
+.hw ul { margin: 0; padding-left: 16px; }
+.hw .src { color: var(--muted); font-size: 11.5px; margin-top: 10px; }
+.enote { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; font-size: 14.5px; }
+.enote .m { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.film { margin-top: 10px; }
+.film .fh { font-weight: 700; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; }
+.film .fchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.film .fchip { background: none; border: 1.5px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 7px 14px; font: 700 13px var(--body); cursor: pointer; }
+.film .fchip.on { background: var(--gold); color: var(--bg); }
+.film video { width: 100%; max-height: 420px; margin-top: 10px; border-radius: 10px; background: #000; display: none; }
+.film video.on { display: block; }
+.film .fyt { display: none; margin-top: 10px; position: relative; padding-top: 56.25%; border-radius: 10px; overflow: hidden; background: #000; }
+.film .fyt.on { display: block; }
+.film .fyt iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.refl { margin-top: 12px; border-top: 1.5px solid var(--line); padding-top: 10px; }
+.refl .rh { font-weight: 700; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--gold); }
+.refl .rhint { color: var(--muted); font-size: 12.5px; margin: 2px 0 6px; }
+.refl textarea { width: 100%; box-sizing: border-box; min-height: 64px; font: inherit; font-size: 14px; color: var(--ink); background: var(--card, rgba(255,255,255,.04)); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.refl .rsaved { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.refl .rshow { font-size: 14px; white-space: pre-wrap; margin: 4px 0 6px; }
+.formal { display: none; margin-top: 10px; border-top: 1.5px solid var(--line); padding-top: 10px; }
+.formal.open { display: block; }
+.report hr { border: none; border-top: 1.5px solid var(--line); margin: 8px 0; }
+.sec { font-weight: 700; color: var(--navy); }
+.notes-h { font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 22px; color: var(--navy); margin: 26px 0 8px; }
+.note { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 8px 0; font-size: 14.5px; }
+.note .m { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+.empty { color: var(--muted); padding: 18px 2px; }
+.foot { margin-top: 30px; text-align: center; color: var(--muted); font-size: 12.5px; }
+.foot a { color: var(--muted); }
+.stamp { color: var(--muted); font-size: 12.5px; margin: 6px 0 0; }
+.msg { background: var(--surface); border: 1.5px solid var(--red); border-radius: 12px; padding: 12px 14px; margin: 16px 0; }
+</style>
+</head>
+<body>
+<div class="hdr"><div class="wrap">
+  <div class="logo-chip"><img src="assets/champ-mark.svg" alt="College Cup"></div>
+  <div>
+    <h1 data-t="title">Championship Crew Board</h1>
+    <div class="sub" data-t="sub">NCAA Division I College Cup &middot; Cary, North Carolina</div>
+  </div>
+  <div class="tools">
+    <button class="linkbtn" id="refreshBtn" data-t="refresh">Refresh</button>
+    <button class="linkbtn" id="langBtn">Espa&ntilde;ol</button>
+  </div>
+</div></div>
+<div class="wrap">
+  <div id="bulletins"></div>
+  <div class="chips" id="chips"></div>
+  <div id="board"><div class="empty" data-t="loading">Loading the board...</div></div>
+  <div id="notesWrap"></div>
+  <div class="stamp" id="stamp"></div>
+  <div class="foot">v<span id="ver"></span> &middot; <a href="index.html" data-t="coachLink">Referee coach sign-in</a> &middot; <a href="https://jareferee.com" target="_blank" rel="noopener">Built with JAReferee</a></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="homework.js?v=2026.12.05-a"></script>
+<script>
+var CREW_VERSION = '2026.12.05-a';
+document.getElementById('ver').textContent = CREW_VERSION;
+var T = {
+  en: { title: 'Championship Crew Board', sub: 'NCAA Division I College Cup · Cary, North Carolina',
+    refresh: 'Refresh', loading: 'Loading the board...', everyone: 'Everyone',
+    coachLink: 'Referee coach sign-in', evalFor: 'Evaluation', noteFor: 'Coach note', inProgress: 'In progress',
+    complete: 'Complete', drafted: 'Report ready', read: 'Read the evaluation', hide: 'Hide the evaluation',
+    copy: 'Copy', copied: 'Copied', share: 'Send to your phone', shared: 'Sent', hw: 'Homework', hwHide: 'Hide homework', hwPath: 'The road here', hwWeek: 'At the championship', hwWatch: 'For the crew', filmRoom: 'Film room', refl: 'Your reflection', reflHint: 'What did you see? What would you keep, what would you change? It rides into your next evaluation and your week in review.', reflSave: 'Save reflection', reflOk: 'Saved. It rides into your next evaluation.', reflFail: 'Could not save. Try again.', reflAt: 'Reflection saved', wrTitle: 'Week in review', hwPrior: 'What this crew has already seen', hwSrc: 'From published box scores and schedules. Cautions listed are the record; any sit-out ruling belongs to the tournament office.', formal: 'The formal report', formalHide: 'Hide the formal report', scores: 'Score', notesH: 'Coaching notes',
+    moreEvals: 'More evaluations', updated: 'Updated', noGames: 'No games on the board yet.',
+    played: 'Played', gameOne: 'game', gameMany: 'games', wrOne: 'review', wrMany: 'reviews',
+    offline: 'The board could not load. Check the connection and pull to refresh.',
+    ct: 'ET', roles: { cr: 'REFEREE', ar1: 'AR1', ar2: 'AR2', fourth: '4TH' } },
+  es: { title: 'Panel del Cuerpo Arbitral', sub: 'College Cup de la División I de la NCAA · Cary, Carolina del Norte',
+    refresh: 'Actualizar', loading: 'Cargando el panel...', everyone: 'Todos',
+    coachLink: 'Acceso del coach de árbitros', evalFor: 'Evaluación', noteFor: 'Nota del coach', inProgress: 'En curso',
+    complete: 'Completa', drafted: 'Informe listo', read: 'Leer la evaluación', hide: 'Ocultar la evaluación',
+    copy: 'Copiar', copied: 'Copiado', share: 'Envíatela', shared: 'Enviada', hw: 'Tarea', hwHide: 'Ocultar tarea', hwPath: 'El camino hasta aquí', hwWeek: 'En el campeonato', hwWatch: 'Para el equipo arbitral', filmRoom: 'Sala de video', refl: 'Tu reflexión', reflHint: '¿Qué viste? ¿Qué repetirías y qué cambiarías? Acompaña tu próxima evaluación y tu resumen de la semana.', reflSave: 'Guardar reflexión', reflOk: 'Guardada. Acompaña tu próxima evaluación.', reflFail: 'No se pudo guardar. Intenta de nuevo.', reflAt: 'Reflexión guardada', wrTitle: 'Resumen de la semana', hwPrior: 'Lo que este equipo ya vio', hwSrc: 'De los box scores y calendarios publicados. Las amonestaciones listadas son el registro; cualquier suspensión la decide la oficina del torneo.', formal: 'El informe formal', formalHide: 'Ocultar el informe formal', scores: 'Puntuación', notesH: 'Notas de coaching',
+    moreEvals: 'Más evaluaciones', updated: 'Actualizado', noGames: 'Aún no hay partidos en el panel.',
+    played: 'Jugados', gameOne: 'partido', gameMany: 'partidos', wrOne: 'resumen', wrMany: 'resúmenes',
+    offline: 'El panel no pudo cargar. Revisa la conexión y actualiza.',
+    ct: 'ET', roles: { cr: 'ARBITRO', ar1: 'AR1', ar2: 'AR2', fourth: '4TO' } }
+};
+var LANG = 'en';
+try { LANG = localStorage.getItem('hub-lang') === 'es' ? 'es' : 'en'; } catch (e) {}
+function t(k) { return (T[LANG] && T[LANG][k]) || T.en[k] || k; }
+function applyT() {
+  document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t(el.getAttribute('data-t')); });
+  document.getElementById('langBtn').textContent = LANG === 'es' ? 'English' : 'Español';
+  document.documentElement.lang = LANG;
+}
+document.getElementById('langBtn').onclick = function () {
+  LANG = LANG === 'es' ? 'en' : 'es';
+  try { localStorage.setItem('hub-lang', LANG); } catch (e) {}
+  applyT(); render();
+};
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function key(n) { return String(n || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+
+var D = { games: [], evals: [], notes: [], bulletins: [] };
+var FILTER = '';
+try { FILTER = localStorage.getItem('ncaa-crew-filter') || ''; } catch (e) {}
+
+function dayLabel(d) {
+  var dt = new Date(d + 'T12:00:00');
+  return dt.toLocaleDateString(LANG === 'es' ? 'es-MX' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+}
+function koLabel(iso) {
+  try { return new Date(iso).toLocaleTimeString(LANG === 'es' ? 'es-MX' : 'en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) + ' ' + t('ct'); }
+  catch (e) { return ''; }
+}
+function scoreLine(fs) {
+  if (!fs || typeof fs !== 'object') return '';
+  var lbl = { ref: 'REF', cr: 'REF', ar1: 'AR1', ar2: 'AR2', fourth: '4TH', '4th': '4TH' };
+  var ord = ['ref', 'cr', 'ar1', 'ar2', 'fourth', '4th'];
+  var parts = [];
+  Object.keys(fs).sort(function (a, b) {
+    var ia = ord.indexOf(a.toLowerCase()), ib = ord.indexOf(b.toLowerCase());
+    return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib);
+  }).forEach(function (k) {
+    var v = fs[k];
+    if (v == null || v === '' || typeof v === 'object') return;
+    var nm = lbl[k.toLowerCase()]; if (nm === undefined) nm = /^final/i.test(k) ? '' : k.toUpperCase();
+    parts.push((nm ? nm + ' ' : '') + '<b>' + esc(v) + '</b>');
+  });
+  return parts.join(' · ');
+}
+var SHARETXT = {};
+function splitReport(txt) {
+  // The referee's letter leads; the formal third-person report sits
+  // behind a fold. The STANDARDS CHECK block is the coach's own QA and
+  // never shows on the public card.
+  var s = String(txt || '');
+  var parts = s.split(/\n=+\s*\n/);
+  var formal = parts.length > 1 ? parts[0] : '';
+  var letter = parts.length > 1 ? parts.slice(1).join('\n') : s;
+  letter = letter.replace(/\n?STANDARDS CHECK:?\s*\n[\s\S]*?(?=\n[A-Z][A-Z0-9 .,&\/'-]{3,48}:?\s*\n|$)/, '\n');
+  letter = letter.replace(/\n{3,}/g, '\n\n').replace(/^\s+|\s+$/g, '');
+  return { formal: formal.replace(/^\s+|\s+$/g, ''), letter: letter };
+}
+function reportHtml(txt) {
+  return String(txt || '').split('\n').map(function (ln) {
+    if (/^\s*=+\s*$/.test(ln)) return '<hr>';
+    if (/^[A-Z0-9][A-Z0-9 .,&\/'-]{3,48}:?$/.test(ln.trim()) && ln.trim() === ln.trim().toUpperCase() && /[A-Z]/.test(ln)) return '<span class="sec">' + esc(ln) + '</span>';
+    return esc(ln);
+  }).join('\n');
+}
+function noteCard(n) {
+  return '<div class="eval"><div class="eh"><span class="who">' + esc(t('noteFor')) + ' \u00b7 ' + esc(n.ref_name || '') + '</span></div>' +
+    '<div style="margin-top:4px;font-size:15px">' + esc(n.note || '') + '</div>' +
+    '<div class="scores">' + esc(n.observer || '') + (n.date ? ' \u00b7 ' + esc(n.date) : '') + '</div></div>';
+}
+function ytParse(url) {
+  // youtu.be/ID?t=123, youtube.com/watch?v=ID&t=123, /embed/ID?start=123
+  var m = String(url).match(/(?:youtu\.be\/|[?&]v=|\/embed\/)([\w-]{6,20})/);
+  if (!m) return null;
+  var s = String(url).match(/[?&](?:t|start)=(\d+)/);
+  var e = String(url).match(/[?&]end=(\d+)/);
+  return { id: m[1], start: s ? Number(s[1]) : 0, end: e ? Number(e[1]) : 0 };
+}
+function filmHtml(gid) {
+  var cl = (D.clips || []).filter(function (c) { return String(c.game_id) === String(gid); });
+  if (!cl.length) return '';
+  return '<div class="film"><div class="fh">' + esc(t('filmRoom')) + '</div><div class="fchips">' +
+    cl.map(function (c) { return '<button class="fchip" data-clip="' + c.id + '" data-url="' + esc(c.url) + '">' + esc((c.t ? c.t + ' ' : '') + c.label) + ' &#9654;</button>'; }).join('') +
+    '</div><video id="fv-' + gid + '" controls playsinline preload="none"></video><div class="fyt" id="fy-' + gid + '"></div></div>';
+}
+function hwHtml(gid) {
+  var H = (window.HOMEWORK && HOMEWORK.games && HOMEWORK.games[gid]) || null;
+  if (!H) return '';
+  var cols = (H.teams || []).map(function (tm) {
+    var sec = function (label, items) { return (items && items.length) ? '<div class="sh">' + esc(label) + '</div><ul>' + items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; };
+    return '<div><div class="tn">' + esc(tm.name) + '</div><div class="tg">' + esc(tm.tag || '') + '</div>' + (tm.coach ? '<div class="tg">' + esc(tm.coach) + '</div>' : '') +
+      sec(t('hwPath'), tm.path) + sec(t('hwWeek'), tm.week) + sec(t('hwWatch'), tm.watch) + '</div>';
+  }).join('');
+  return '<button class="rbtn" data-hw="' + gid + '">' + esc(t('hw')) + '</button>' +
+    '<div class="hw" id="hw-' + gid + '">' + (H.meeting ? '<div class="meet">' + esc(H.meeting) + '</div>' : '') +
+    '<div class="cols">' + cols + '</div>' + ((H.crewPrior && H.crewPrior.length) ? '<div class="sh">' + esc(t('hwPrior')) + '</div><ul>' + H.crewPrior.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '<div class="src">' + esc(t('hwSrc')) + '</div></div>';
+}
+function evalCard(e, myNotes, gLbl) {
+  var st = e.report_at ? ['draft', t('drafted')] : (e.status === 'complete' ? ['done', t('complete')] : ['', t('inProgress')]);
+  var sc = scoreLine(e.final_scores);
+  var sp = e.report ? splitReport(e.report) : null;
+  var notesTxt = (myNotes || []).map(function (n) { return '\n\n' + t('noteFor') + ' (' + (n.observer || '') + (n.date ? ', ' + n.date : '') + '):\n' + (n.note || ''); }).join('');
+  if (sp) SHARETXT[e.id] = t('evalFor') + ' \u00b7 ' + (e.ref_name || '') + (gLbl ? ' \u00b7 ' + gLbl : '') + '\n\n' + sp.letter + notesTxt;
+  return '<div class="eval" data-eval="' + e.id + '">' +
+    '<div class="eh"><span class="who">' + esc(t('evalFor')) + ' · ' + esc(e.ref_name || '') + '</span>' +
+    '<span class="pill ' + st[0] + '">' + esc(st[1]) + '</span></div>' +
+    (sc ? '<div class="scores">' + t('scores') + ': ' + sc + '</div>' : '') +
+    (sp ? '<button class="rbtn" data-read="' + e.id + '">' + esc(t('read')) + '</button>' +
+      '<button class="rbtn" data-share="' + e.id + '" style="display:none">' + esc(t('share')) + '</button>' +
+      '<button class="rbtn" data-copy="' + e.id + '" style="display:none">' + esc(t('copy')) + '</button>' +
+      '<div class="report" id="rep-' + e.id + '">' + reportHtml(sp.letter) +
+        (sp.formal ? '<button class="rbtn" data-formal="' + e.id + '">' + esc(t('formal')) + '</button>' +
+          '<div class="formal" id="fm-' + e.id + '">' + reportHtml(sp.formal) + '</div>' : '') +
+        '<div class="refl"><div class="rh">' + esc(t('refl')) + '</div>' +
+          (e.reflection ? '<div class="rshow">' + esc(e.reflection) + '</div><div class="rsaved">' + esc(t('reflAt')) + (e.reflection_at ? ' \u00b7 ' + esc(String(e.reflection_at).slice(0, 10)) : '') + '</div>' : '') +
+          '<div class="rhint">' + esc(t('reflHint')) + '</div>' +
+          '<textarea class="refl-ta" id="rta-' + e.id + '">' + esc(e.reflection || '') + '</textarea>' +
+          '<button class="rbtn" data-reflsave="' + e.id + '">' + esc(t('reflSave')) + '</button>' +
+          '<span class="rsaved" id="rmsg-' + e.id + '"></span></div>' +
+      '</div>' : '') +
+    (myNotes && myNotes.length ? myNotes.map(function (n) {
+      return '<div class="enote">' + esc(n.note || '') + '<span class="m">' + esc(t('noteFor')) + (n.observer ? ' \u00b7 ' + esc(n.observer) : '') + (n.date ? ' \u00b7 ' + esc(n.date) : '') + '</span></div>';
+    }).join('') : '') +
+    '</div>';
+}
+function render() {
+  var board = document.getElementById('board');
+  var openReps = Array.prototype.map.call(document.querySelectorAll('.report.open'), function (el) { return el.id; });
+  var openHw = Array.prototype.map.call(document.querySelectorAll('.hw.open'), function (el) { return el.id; });
+  var openDays = Array.prototype.map.call(document.querySelectorAll('.dayblock.open'), function (el) { return el.id; });
+  var reflDrafts = {};
+  document.querySelectorAll('.refl-ta').forEach(function (el) { if (el.value) reflDrafts[el.id] = el.value; });
+  var keepY = window.scrollY;
+  var names = {};
+  D.games.forEach(function (g) { ['cr', 'ar1', 'ar2', 'fourth'].forEach(function (r) { if (g[r]) names[g[r].trim()] = 1; }); });
+  var list = Object.keys(names).sort(function (a, b) { return a.split(' ').pop().localeCompare(b.split(' ').pop()); });
+  document.getElementById('chips').innerHTML =
+    '<button class="chip' + (FILTER ? '' : ' on') + '" data-f="">' + esc(t('everyone')) + '</button>' +
+    list.map(function (n) { return '<button class="chip' + (key(FILTER) === key(n) ? ' on' : '') + '" data-f="' + esc(n) + '">' + esc(n.split(' ')[0]) + '</button>'; }).join('');
+  document.querySelectorAll('#chips .chip').forEach(function (b) {
+    b.onclick = function () { FILTER = b.getAttribute('data-f') || ''; try { localStorage.setItem('ncaa-crew-filter', FILTER); } catch (e) {} render(); };
+  });
+  document.getElementById('bulletins').innerHTML = (D.bulletins || []).map(function (a) {
+    return '<div class="bulletin"><b>' + esc(a.title || '') + '</b><span class="s">' + esc(a.body || '') + '</span></div>';
+  }).join('');
+  var byGame = {};
+  (D.evals || []).forEach(function (e) { if (e.game_id) (byGame[e.game_id] = byGame[e.game_id] || []).push(e); });
+  var byGameN = {};
+  (D.notes || []).forEach(function (n) { if (n.game_id) (byGameN[n.game_id] = byGameN[n.game_id] || []).push(n); });
+  var fkey = key(FILTER);
+  var html = '';
+  function gameCard(g) {
+    var mine = !fkey || ['cr', 'ar1', 'ar2', 'fourth'].some(function (r) { return key(g[r]) === fkey; });
+    var crew = ['cr', 'ar1', 'ar2', 'fourth'].map(function (r) {
+      return '<div class="c' + (fkey && key(g[r]) === fkey ? ' hl' : '') + '"><span class="r">' + t('roles')[r] + '</span><br>' + esc(g[r] || '') + '</div>';
+    }).join('');
+    var evs = (byGame[g.game_id] || []).filter(function (e) { return !fkey || key(e.ref_name) === fkey; });
+    var ntsAll = (byGameN[g.game_id] || []).filter(function (n) { return !fkey || key(n.ref_name) === fkey; });
+    // Coach notes sit with their official's evaluation, so a referee's
+    // card reads as one story. Notes with no evaluation keep a card.
+    var used = {};
+    var notesFor = function (e) { return ntsAll.filter(function (n, i) { if (key(n.ref_name) === key(e.ref_name)) { used[i] = 1; return true; } return false; }); };
+    var gLbl = (g.game_num ? g.game_num + ' \u00b7 ' : '') + (g.home || '') + ' v ' + (g.away || '');
+    return '<div class="game' + (mine ? '' : ' dim') + '">' +
+      '<div class="top"><span class="ko">' + esc(koLabel(g.kickoff)) + '</span><span class="num">' + esc(g.game_num || '') + '</span></div>' +
+      '<div class="match">' + esc(g.home || '') + ' v ' + esc(g.away || '') + '</div>' +
+      '<div class="crew">' + crew + '</div>' + hwHtml(g.game_id) + filmHtml(g.game_id) +
+      evs.map(function (e) { return evalCard(e, notesFor(e), gLbl); }).join('') +
+      ntsAll.filter(function (n, i) { return !used[i]; }).map(noteCard).join('') + '</div>';
+  }
+  // The next games sit right under the bulletin; played days collapse
+  // underneath so nobody scrolls the whole tournament to find tomorrow.
+  var now = new Date();
+  var todayStr = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+  var upcoming = D.games.filter(function (g) { return (g.date || '') >= todayStr; });
+  var past = D.games.filter(function (g) { return (g.date || '') < todayStr; });
+  var lastDay = '';
+  upcoming.forEach(function (g) {
+    if (g.date !== lastDay) { lastDay = g.date; html += '<div class="day">' + esc(dayLabel(g.date)) + '</div>'; }
+    html += gameCard(g);
+  });
+  var wk = (D.weeks || []).filter(function (x) { return !fkey || key(x.ref_name) === fkey; });
+  if (wk.length) {
+    var wkCount = wk.length + ' ' + t(wk.length === 1 ? 'wrOne' : 'wrMany');
+    var wkCards = wk.map(function (x, i) {
+      var id = 'w' + i;
+      SHARETXT[id] = t('wrTitle') + ' \u00b7 ' + (x.ref_name || '') + '\n\n' + (x.review || '');
+      return '<div class="game"><div class="eval"><div class="eh"><span class="who">' + esc(t('wrTitle')) + ' \u00b7 ' + esc(x.ref_name || '') + '</span><span class="pill draft">' + esc(t('drafted')) + '</span></div>' +
+        '<button class="rbtn" data-read="' + id + '">' + esc(t('read')) + '</button>' +
+        '<button class="rbtn" data-share="' + id + '" style="display:none">' + esc(t('share')) + '</button>' +
+        '<button class="rbtn" data-copy="' + id + '" style="display:none">' + esc(t('copy')) + '</button>' +
+        '<div class="report" id="rep-' + id + '">' + reportHtml(x.review || '') + '</div></div></div>';
+    }).join('');
+    html += '<div class="dayblock" id="day-weeks">' +
+      '<button class="dayhead"><span class="ch">\u25b6</span>' + esc(t('wrTitle')) +
+      '<span class="n">' + esc(wkCount) + '</span></button>' +
+      '<div class="daybody">' + wkCards + '</div></div>';
+  }
+  var byDay = {};
+  past.forEach(function (g) { (byDay[g.date] = byDay[g.date] || []).push(g); });
+  Object.keys(byDay).sort().reverse().forEach(function (d) {
+    var gs = byDay[d];
+    var count = gs.length + ' ' + t(gs.length === 1 ? 'gameOne' : 'gameMany');
+    html += '<div class="dayblock" id="day-' + esc(d) + '">' +
+      '<button class="dayhead"><span class="ch">\u25b6</span>' + esc(dayLabel(d)) +
+      '<span class="n">' + esc(t('played')) + ' \u00b7 ' + esc(count) + '</span></button>' +
+      '<div class="daybody">' + gs.map(gameCard).join('') + '</div></div>';
+  });
+  if (!D.games.length) html = '<div class="empty">' + esc(t('noGames')) + '</div>';
+  var loose = (D.evals || []).filter(function (e) { return !e.game_id && (!fkey || key(e.ref_name) === fkey); });
+  if (loose.length) html += '<div class="day">' + esc(t('moreEvals')) + '</div>' + loose.map(function (e) { return '<div class="game">' + evalCard(e, [], '') + '</div>'; }).join('');
+  board.innerHTML = html;
+  var notes = (D.notes || []).filter(function (n) { return !n.game_id && (!fkey || key(n.ref_name) === fkey); });
+  document.getElementById('notesWrap').innerHTML = notes.length ?
+    '<div class="notes-h">' + esc(t('notesH')) + '</div>' + notes.map(function (n) {
+      return '<div class="note"><b>' + esc(n.ref_name || '') + '</b> · ' + esc(n.note || '') + '<div class="m">' + esc(n.date || '') + (n.observer ? ' · ' + esc(n.observer) : '') + '</div></div>';
+    }).join('') : '';
+  Object.keys(reflDrafts).forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el && !el.value) el.value = reflDrafts[id];
+  });
+  openHw.forEach(function (id) {
+    var p = document.getElementById(id); if (!p) return;
+    p.classList.add('open');
+    var hb = board.querySelector('[data-hw="' + id.replace('hw-', '') + '"]'); if (hb) hb.textContent = t('hwHide');
+  });
+  openReps.forEach(function (id) {
+    var rep = document.getElementById(id);
+    if (!rep) return;
+    rep.classList.add('open');
+    var rid = id.replace('rep-', '');
+    var rb = board.querySelector('[data-read="' + rid + '"]');
+    if (rb) rb.textContent = t('hide');
+    var cb = board.querySelector('[data-copy="' + rid + '"]');
+    if (cb) cb.style.display = '';
+    var shb = board.querySelector('[data-share="' + rid + '"]');
+    if (shb) shb.style.display = '';
+  });
+  openDays.forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.add('open');
+  });
+  board.querySelectorAll('.dayhead').forEach(function (b) {
+    b.onclick = function () { b.parentElement.classList.toggle('open'); };
+  });
+  window.scrollTo(0, keepY);
+  board.querySelectorAll('[data-read]').forEach(function (b) {
+    b.onclick = function () {
+      var id = b.getAttribute('data-read'), rep = document.getElementById('rep-' + id);
+      var open = rep.classList.toggle('open');
+      b.textContent = open ? t('hide') : t('read');
+      var cb = board.querySelector('[data-copy="' + id + '"]'); if (cb) cb.style.display = open ? '' : 'none';
+      var shb = board.querySelector('[data-share="' + id + '"]'); if (shb) shb.style.display = open ? '' : 'none';
+    };
+  });
+  board.querySelectorAll('[data-clip]').forEach(function (b) {
+    b.onclick = function () {
+      var film = b.closest('.film'), v = film.querySelector('video'), fy = film.querySelector('.fyt');
+      var was = b.classList.contains('on');
+      film.querySelectorAll('.fchip').forEach(function (x) { x.classList.remove('on'); });
+      v.pause(); v.classList.remove('on');
+      if (fy) { fy.classList.remove('on'); fy.innerHTML = ''; }
+      if (was) return;
+      b.classList.add('on');
+      var url = b.getAttribute('data-url');
+      var yt = ytParse(url);
+      if (yt && fy) {
+        fy.innerHTML = '<iframe src="https://www.youtube.com/embed/' + yt.id + '?start=' + yt.start + (yt.end ? '&end=' + yt.end : '') + '&autoplay=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+        fy.classList.add('on');
+      } else {
+        v.src = url;
+        v.classList.add('on');
+        v.play().catch(function () {});
+      }
+    };
+  });
+  board.querySelectorAll('[data-reflsave]').forEach(function (b) {
+    b.onclick = async function () {
+      var id = b.getAttribute('data-reflsave');
+      var ta = document.getElementById('rta-' + id), msg = document.getElementById('rmsg-' + id);
+      var txt = ta && ta.value ? ta.value.trim() : '';
+      if (!txt) return;
+      b.disabled = true;
+      try {
+        var r = await sb.rpc('ncaa_reflect', { p_eval: Number(id), p_text: txt });
+        msg.textContent = (r.data === 'ok') ? t('reflOk') : t('reflFail');
+        if (r.data === 'ok') load();
+      } catch (e2) { msg.textContent = t('reflFail'); }
+      b.disabled = false;
+    };
+  });
+  board.querySelectorAll('[data-hw]').forEach(function (b) {
+    b.onclick = function () {
+      var p = document.getElementById('hw-' + b.getAttribute('data-hw'));
+      var open = p.classList.toggle('open');
+      b.textContent = open ? t('hwHide') : t('hw');
+    };
+  });
+  board.querySelectorAll('[data-formal]').forEach(function (b) {
+    b.onclick = function () {
+      var fm = document.getElementById('fm-' + b.getAttribute('data-formal'));
+      var open = fm.classList.toggle('open');
+      b.textContent = open ? t('formalHide') : t('formal');
+    };
+  });
+  board.querySelectorAll('[data-share]').forEach(function (b) {
+    b.onclick = async function () {
+      var id = b.getAttribute('data-share'), txt = SHARETXT[id] || '';
+      if (!txt) return;
+      if (navigator.share) { try { await navigator.share({ text: txt }); b.textContent = t('shared'); setTimeout(function () { b.textContent = t('share'); }, 1500); return; } catch (eS) { if (eS && eS.name === 'AbortError') return; } }
+      try {
+        var blob = new Blob([txt], { type: 'text/plain' });
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        a.download = 'evaluation-' + String((SHARETXT[id] || '').split('\u00b7')[1] || id).trim().replace(/\s+/g, '-').toLowerCase() + '.txt';
+        document.body.appendChild(a); a.click(); a.remove();
+        b.textContent = t('shared'); setTimeout(function () { b.textContent = t('share'); }, 1500);
+      } catch (eD) {}
+    };
+  });
+  board.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.onclick = function () {
+      var rep = document.getElementById('rep-' + b.getAttribute('data-copy'));
+      try { navigator.clipboard.writeText(rep.textContent); b.textContent = t('copied'); setTimeout(function () { b.textContent = t('copy'); }, 1500); } catch (e) {}
+    };
+  });
+}
+var sb = null;
+async function load() {
+  if (!sb) return;
+  try {
+    var r = await sb.rpc('ncaa_board');
+    if (r.error) throw r.error;
+    var sig = JSON.stringify(r.data || null);
+    var changed = sig !== window.LAST_SIG;
+    window.LAST_SIG = sig;
+    D = r.data || D;
+    if (changed) render();
+    document.getElementById('stamp').textContent = t('updated') + ' ' + new Date().toLocaleTimeString(LANG === 'es' ? 'es-MX' : 'en-US', { hour: 'numeric', minute: '2-digit' });
+  } catch (e) {
+    if (!D.games.length) document.getElementById('board').innerHTML = '<div class="msg">' + esc(t('offline')) + '</div>';
+  }
+}
+applyT();
+if (window.supabase && window.HUB) {
+  sb = window.supabase.createClient(HUB.supabaseUrl, HUB.publishableKey, { auth: { storageKey: 'sb-ncaa-auth' } });
+  load();
+  setInterval(load, 90000);
+  document.getElementById('refreshBtn').onclick = load;
+} else {
+  document.getElementById('board').innerHTML = '<div class="msg">' + esc(t('offline')) + '</div>';
+}
+</script>
+</body>
+</html>
