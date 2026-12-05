@@ -18,6 +18,7 @@
      2026.12.01-b: a reviews opener. A game that left video tracks (free video moments, or a video time on an incident) gets a debrief question about one review, from challenge to decision; and the none-scrub catches the longer variants (None for this game, Nothing to report) without touching real sentences that happen to start with the word none.
      2026.12.02-a: Fill video times learns the college clock. In college mode the match clock stops, so anchor plus minute drifts by every stoppage; Fill now interpolates between the nearest known points in the same half (the kickoff anchors plus every typed video time), and each typed time sharpens the next Fill. US Soccer mode is unchanged, and typed times are never overwritten in either mode.
      2026.12.02-b: the clock stops itself on goals in college mode. Logging a goal pauses the running clock, the Resume tap at the restart stays the coach's, and a golden-goal winner is left to the full-time flow. Cards, injuries and penalty kicks stay manual by choice.
+     2026.12.05-b: the half badge beside the clock follows a restored session (it stayed on 1ST HALF after a refresh in the second half).
      2026.12.05-a: exact to the second. In college mode every logged event carries time played as min:sec (it was the minute only), so film is cut from the real moment. Tap the clock to set it without refreshing: type what the scoreboard shows and it keeps running or stays stopped. The restore banner and the edit box take min:sec too. Both languages.
      2026.12.02-f: the flags feed the Film room. Discuss goes to the crew debrief AND gets film; Review gets film for the official to review after the debrief. Help copy teaches it; the debrief feed stays Discuss only. Both languages.
      2026.12.02-e: publish drafts in two short calls, the main report then the crew (eval-write v6 crewOnly), so no single call brushes the gateway's 150 second limit on heavy games.
@@ -1791,7 +1792,7 @@ function setLang(l) { LANG = l; try { localStorage.setItem('hub-lang', l); } cat
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-var EVAL_VERSION = '2026.12.05-a';
+var EVAL_VERSION = '2026.12.05-b';
 // College clock (HUB.clockMode 'college'): the big clock counts down and
 // stops when the referee stops it (the Pause button); there is no added
 // time, so the injury buttons stay hidden. Events are still stamped in
@@ -2016,6 +2017,9 @@ function dot(c) {
 
 function initLiveUI() {
   var s = cur();
+  // A restored session lands in its own half: the badge follows it.
+  var pbk = { 1: '1st_half', 2: '2nd_half', 3: 'ph_ot1', 4: 'ph_ot2' }[s.half];
+  if (pbk) document.getElementById('pbadge').textContent = T(pbk);
   document.getElementById('live-lbl').textContent = (MD.comp||T("match")) + ' \u00b7 ' + (MD.hName||T("home")) + ' vs ' + (MD.aName||T("away"));
   document.getElementById('h-nm').textContent = MD.hName||T("home");
   document.getElementById('a-nm').textContent = MD.aName||T("away");
