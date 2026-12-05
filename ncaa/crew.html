@@ -32,6 +32,7 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 .hdr { background: var(--surface); border-bottom: 3px solid var(--red); padding: 18px 0 14px; }
 .hdr .wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .logo-chip { background: #FFFFFF; border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; }
+.logo-chip { display: flex; gap: 8px; align-items: center; }
 .logo-chip img { display: block; height: 46px; width: auto; }
 .hdr h1 { font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 30px; line-height: 1.05; color: var(--navy); }
 .hdr .sub { color: var(--muted); font-size: 14px; }
@@ -117,7 +118,7 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 </head>
 <body>
 <div class="hdr"><div class="wrap">
-  <div class="logo-chip"><img src="assets/college-cup-women.png" alt="2026 Womens College Cup"></div>
+  <div class="logo-chip"><img src="assets/college-cup-women.png" alt="2026 Womens College Cup"><img src="assets/college-cup-men.png" alt="2026 Mens College Cup"></div>
   <div>
     <h1 data-t="title">Championship Crew Board</h1>
     <div class="sub" data-t="sub">NCAA Division I College Cup &middot; Cary, North Carolina</div>
@@ -139,7 +140,7 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 <script src="config.js"></script>
 <script src="homework.js?v=2026.12.05-a"></script>
 <script>
-var CREW_VERSION = '2026.12.05-b';
+var CREW_VERSION = '2026.12.05-c';
 document.getElementById('ver').textContent = CREW_VERSION;
 var T = {
   en: { title: 'Championship Crew Board', sub: 'NCAA Division I College Cup · Cary, North Carolina',
