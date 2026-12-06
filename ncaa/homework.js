@@ -18,10 +18,10 @@ window.HOMEWORK = {
         { coach: 'Head coach Darren Ambrose', name: 'Vanderbilt', tag: '#1 seed · 20-1-1 · first College Cup in program history',
           path: ['Nov 20 · beat UT Martin 5-0', 'Nov 27 · beat Wisconsin 2-1', 'Nov 30 · beat Florida State 3-1', 'Dec 5 · beat Baylor 3-0 (quarterfinal)'],
           week: ['68 goals for and 14 against through December 1. Sydney Watts 18 goals, Courtney Jones 10, Megan Hinnenkamp 8.', 'Keeper Alexa Gianoplus: 11 shutouts, four saves in the quarterfinal; Vanderbilt outshot Baylor 22 to 9.', 'Cautions through December 1: 13 for the team, no send-offs all season. Two each: Courtney Jones, Olivia Stafford, Lydia Ungashick, Lawson Hopkins.'],
-          watch: ['A team that plays on the front foot and shoots in volume. Expect long spells in the attacking third and a busy penalty area.', 'First time on this stage for every player and the staff. Watch the first fifteen minutes for nerves showing up as late challenges.'] },
+          watch: ['A team that plays on the front foot and shoots in volume. Expect long spells in the attacking third and a busy penalty area.', 'First College Cup for the program. Watch the first fifteen minutes for nerves showing up as late challenges.'] },
         { coach: 'Head coach Nate Norman', name: 'Notre Dame', tag: '#2 seed · first College Cup since 2010',
           path: ['Nov 20 · beat Milwaukee 4-0', 'Outscored its first three opponents 13-1', 'Nov 30 · round of 16 win, Engle a hat trick', 'Dec 5 · beat Kansas 3-1 (quarterfinal)'],
-          week: ['Izzy Engle has eight goals in four tournament games, a program record for one NCAA tournament; two came in the second half of the quarterfinal.', 'Morgan Roy scored in the seventh minute of the quarterfinal. Lily Joseph is the main supplier.', 'SEND-OFF in the round of 16: Ellie Hodsden, two cautions (38th and 65th minute). The season card list was not available.'],
+          week: ['Izzy Engle has eight goals in four tournament games, a program record for one NCAA tournament; two came in the second half of the quarterfinal.', 'Morgan Roy scored in the seventh minute of the quarterfinal.', 'Round of 16: the match record lists Ellie Hodsden cautioned twice (38th and 65th minute), which is a send-off. The season card list was not available.'],
           watch: ['Everything runs through Engle. Expect defenders to foul her early and often; the first hold or pull on her sets the standard for the night.', 'They start fast: goals in the 6th and 7th minutes of their last two games.'] }
       ]
     },
@@ -35,7 +35,7 @@ window.HOMEWORK = {
         { coach: 'Head coach Kieran Hall, second season', name: 'Duke', tag: '#3 seed · 14-3-5 · back-to-back College Cups',
           path: ['Nov 21 · beat UNC Wilmington 3-1', 'Nov 27 · beat Michigan 1-0', 'Nov 30 · won at Virginia 1-0', 'Dec 5 · beat Stanford 4-1 (quarterfinal)'],
           week: ['54 goals for and 20 against. Mia Minestrella has 22 goals; Sam Courtwright 9, Avery Oder 7.', 'Cautions: 13 for the team and one send-off. Jocelyn Travers three cautions and the send-off; Phoebe Goldthwaite three; Daya King three.', 'One each: Minestrella, Natalie Chudowsky, Sam Bodensteiner.'],
-          watch: ['Minestrella is the target of every defensive plan. Protect the skill early.', 'Three one-goal wins on the way here: they are comfortable in a tight, physical game and will manage the clock late.'] }
+          watch: ['Minestrella is the target of every defensive plan. Protect the skill early.', 'Two 1-0 wins on the way here: they are comfortable in a tight, physical game and will manage the clock late.'] }
       ]
     },
     403: {
@@ -48,7 +48,7 @@ window.HOMEWORK = {
         { coach: 'Head coach John Smith, 10th season', name: 'Cornell', tag: '#6 seed · 17-3-1 · Ivy League tournament champion',
           path: ['Nov 19 · beat FDU 6-0', 'Nov 22 · won at Rutgers 2-1', 'Nov 29 · beat Grand Canyon 5-0', 'Dec 5 · won at UCLA 1-0, Andrew Miles in the 77th minute (quarterfinal)'],
           week: ['56 goals for and 19 against. Kasper Wollstein 9 goals; Andrew Miles and Connor Miller 6 each. Two keepers have split the season: Reuben Clarson and Filip Versterre.', 'Cautions: 41 for the team and one send-off (Justin Melly). Connor Miller six.', 'Four each: Andrew Miles, Adam Schaban, Blake Donahue. Three each: Lennon Harrington, Liam May.'],
-          watch: ['Fourteen goals for and two against in the tournament. They score in bunches at home and grind on the road.', 'Miller leads them in cautions and is second in goals: he plays on the edge and is involved in everything.'] }
+          watch: ['Fourteen goals for and one against in the tournament. They score in bunches at home and grind on the road.', 'Miller leads them in cautions and is tied for second in goals: he plays on the edge and is involved in everything.'] }
       ]
     },
     404: {
@@ -61,7 +61,7 @@ window.HOMEWORK = {
         { coach: 'Head coach Jarred Brookins, second season', name: 'Oregon State', tag: '#6 seed · 14-4-5 · knocked out a #1 seed on the road',
           path: ['Nov 19 · beat CSU Bakersfield 4-0', 'Nov 22 · won at Louisville 1-0', 'Nov 29 · drew NC State 1-1, advanced on kicks', 'Dec 4 · won at Indiana 2-0, two goals in five minutes (quarterfinal)'],
           week: ['54 goals for and 26 against. Wyatt Borso has 15 goals; Evan Carlock and Tim Hoffman 6 each. Keeper John Nicolson has played every minute.', 'Cautions: 41 for the team and TWO send-offs (Max Eisenberg, Jacob Zapien). Gavin Wolff six cautions; Eisenberg five.', 'Four each: Milo Wray, Sava Catlett. Three each: Evan Carlock, Henry Blake, John Koutelieris.'],
-          watch: ['Three road or neutral results in a row to get here. They are comfortable being the underdog and will sit in and counter.', 'Wolff and Eisenberg carry eleven cautions and a send-off between them in the middle of the field.'] }
+          watch: ['Won at Louisville and at Indiana to get here. They are comfortable being the underdog and will sit in and counter.', 'Wolff and Eisenberg carry eleven cautions and a send-off between them in the middle of the field.'] }
       ]
     }
   }
