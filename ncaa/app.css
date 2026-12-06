@@ -1,8 +1,9 @@
-/* app.css · NAIA Championship Hub (fork) · 2026.12.02-a
-   NAIA colors: royal blue surfaces and red accents sampled from the
-   NAIA mark (004990 / E2383F), red lightened where small text needs
-   contrast on blue; warnings keep amber so a warning never reads as
-   branding. Forked from the Colorado Hub css 2026.11.15-a.
+/* app.css · College Cup Hub (fork) · 2026.12.06-a
+   NCAA colors: the Association's blue (PMS 2925, 009CDE) as the accent,
+   a deeper cut of it (006BA6) wherever small text or white-on-blue needs
+   the contrast, white surfaces and near-black ink in light, near-black
+   surfaces in dark. Red stays for cards and errors, amber for warnings,
+   so neither reads as branding. Forked from the Colorado Hub css 2026.11.15-a.
    Tokens once, two themes, every component. Nothing page-specific.
    2026.11.08-h: the Matchday layer. Broadcast hero with the Front Range
    ridgeline, fixtures-board stat strips, notched primary buttons, the
@@ -11,10 +12,10 @@
    in both themes, like a TV graphic; everything else follows the theme. */
 
 :root {
-  --bg: #F2F5FA; --surface: #FFFFFF; --ink: #15213A; --muted: #46506A; --line: #D4DCE9;
-  --navy: #004990; --red: #C8102E; --gold: #C8102E; --goldlt: #E2383F; --count: #004990;
-  --green: #1E7B3A; --ongreen: #FFFFFF; --note: #FFFFFF; --focus: #0B3E86;
-  --c1: #2F5AA8; --c2: #B01220; --c3: #C8102E;
+  --bg: #F5F7F9; --surface: #FFFFFF; --ink: #10161C; --muted: #46525E; --line: #D5DCE3;
+  --navy: #006BA6; --red: #C8102E; --gold: #006BA6; --goldlt: #009CDE; --count: #006BA6;
+  --green: #1E7B3A; --ongreen: #FFFFFF; --note: #FFFFFF; --focus: #005A8C;
+  --c1: #009CDE; --c2: #10161C; --c3: #C8102E;
   --disp: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --body: 'Atkinson Hyperlegible', system-ui, sans-serif;
   box-sizing: border-box;
@@ -23,15 +24,15 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #06182E; --surface: #0C2F5E; --ink: #FFFFFF; --muted: #BFD0E8; --line: #1E4E94;
-    --navy: #FFFFFF; --gold: #FF7B81; --count: #FF9B9F; --green: #3DBA63; --ongreen: #0B2A14; --note: #081F3D; --focus: #FF9B9F;
-  --c1: #5C8AE6; --c2: #FF7B81; --c3: #F5C842;
+    --bg: #0A0F14; --surface: #14212C; --ink: #FFFFFF; --muted: #B9C7D4; --line: #27404F;
+    --navy: #FFFFFF; --gold: #4DBFEF; --count: #7FD3F7; --green: #3DBA63; --ongreen: #0B2A14; --note: #0E1820; --focus: #7FD3F7;
+  --c1: #4DBFEF; --c2: #FFFFFF; --c3: #F5C842;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #06182E; --surface: #0C2F5E; --ink: #FFFFFF; --muted: #BFD0E8; --line: #1E4E94;
-  --navy: #FFFFFF; --gold: #FF7B81; --count: #FF9B9F; --green: #3DBA63; --ongreen: #0B2A14; --note: #081F3D; --focus: #FF9B9F;
-  --c1: #5C8AE6; --c2: #FF7B81; --c3: #F5C842;
+  --bg: #0A0F14; --surface: #14212C; --ink: #FFFFFF; --muted: #B9C7D4; --line: #27404F;
+  --navy: #FFFFFF; --gold: #4DBFEF; --count: #7FD3F7; --green: #3DBA63; --ongreen: #0B2A14; --note: #0E1820; --focus: #7FD3F7;
+  --c1: #4DBFEF; --c2: #FFFFFF; --c3: #F5C842;
 }
 
 html { scroll-padding-top: env(safe-area-inset-top, 0px); }

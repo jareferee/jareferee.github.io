@@ -1,34 +1,35 @@
-/* brand.css · NCAA Division I Mens and Womens College Cup · 2026-11-29
+/* brand.css · NCAA Division I Mens and Womens College Cup · 2026-12-06
    Loads after each page's own styles and recolors the shared tokens.
-   Deep championship navy and cool paper in place of Colorado's navy
-   and cream. Reds and golds already match the national palette. */
+   NCAA colors: the Association's blue (PMS 2925, 009CDE) as the accent,
+   a deeper cut (006BA6) where text needs the contrast, white and
+   near-black around it. Red stays for cards, amber for warnings. */
 
 /* ── Hub (app.css tokens) and Library (same names) ── */
 :root {
-  --bg: #F1F4F8; --line: #D5DCE6;
-  --navy: #003057; --count: #003057; --focus: #19477F;
-  --title: #003057; --c-hub: #003057;
+  --bg: #F5F7F9; --line: #D5DCE3;
+  --navy: #006BA6; --count: #006BA6; --focus: #005A8C;
+  --title: #006BA6; --c-hub: #006BA6;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #071527; --surface: #0E2C4F; --line: #1F3E60; --note: #0A2140;
-    --navy: #FFFFFF; --count: #F5C842; --title: #F5C842;
+    --bg: #0A0F14; --surface: #14212C; --line: #27404F; --note: #0E1820;
+    --navy: #FFFFFF; --count: #7FD3F7; --title: #7FD3F7;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #071527; --surface: #0E2C4F; --line: #1F3E60; --note: #0A2140;
-  --navy: #FFFFFF; --count: #F5C842; --title: #F5C842;
+  --bg: #0A0F14; --surface: #14212C; --line: #27404F; --note: #0E1820;
+  --navy: #FFFFFF; --count: #7FD3F7; --title: #7FD3F7;
 }
 
 /* ── Evaluator (its own token names; dark by default; body carries .ev) ── */
 body.ev {
-  --nv: #0E2C4F; --nv2: #0A2140;
+  --nv: #14212C; --nv2: #0E1820;
 }
 body.ev:not(.light) {
-  --bg: #071527; --surface: #0E2C4F;
+  --bg: #0A0F14; --surface: #14212C;
 }
 body.ev.light {
-  --bg: #F1F4F8; --fill2: #E7EDF4; --edge: #D5DCE6; --edge2: #BCC8D8; --nv3: #F1F4F8;
+  --bg: #F5F7F9; --fill2: #E9EEF2; --edge: #D5DCE3; --edge2: #BFC9D2; --nv3: #F5F7F9;
 }
 
 /* No Library at the Championship: college rules differ, so every door

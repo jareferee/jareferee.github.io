@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F1F4F8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#071527" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#006BA6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0F14" media="(prefers-color-scheme: dark)">
 <title>College Cup Crew Board</title>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
@@ -12,31 +12,32 @@
    One open page for the whole crew: games, crews, evaluations, notes.
    No sign-in. Everything on it comes from the ncaa_board() function. */
 :root {
-  --bg: #F2F5FA; --surface: #FFFFFF; --ink: #15213A; --muted: #46506A;
-  --line: #D4DCE9; --navy: #004990; --red: #C8102E; --gold: #B01220;
+  --bg: #F5F7F9; --surface: #FFFFFF; --ink: #10161C; --muted: #46525E;
+  --line: #D5DCE3; --navy: #006BA6; --red: #C8102E; --gold: #006BA6;
   --green: #1E7B3A; --chipbg: #FFFFFF; --onnavy: #FFFFFF;
   --disp: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --body: 'Atkinson Hyperlegible', system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #06182E; --surface: #0C2F5E; --ink: #FFFFFF; --muted: #BFD0E8;
-    --line: #1E4E94; --navy: #FFFFFF; --gold: #FF7B81; --green: #3DBA63;
-    --red: #E0607A; --chipbg: #0C2F5E;
+    --bg: #0A0F14; --surface: #14212C; --ink: #FFFFFF; --muted: #B9C7D4;
+    --line: #27404F; --navy: #FFFFFF; --gold: #4DBFEF; --green: #3DBA63;
+    --red: #E0607A; --chipbg: #14212C;
   }
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); padding-bottom: 48px; }
 .wrap { max-width: 860px; margin: 0 auto; padding: 0 16px; }
 .disp { font-family: var(--disp); font-style: italic; font-weight: 800; }
-.hdr { background: var(--surface); border-bottom: 3px solid var(--red); padding: 18px 0 14px; }
+.hdr { background: #006BA6; border-bottom: 4px solid #009CDE; padding: 18px 0 14px; }
 .hdr .wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .logo-chip { background: #FFFFFF; border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; }
 .logo-chip { display: flex; gap: 8px; align-items: center; }
 .logo-chip img { display: block; height: 46px; width: auto; }
-.hdr h1 { font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 30px; line-height: 1.05; color: var(--navy); }
-.hdr .sub { color: var(--muted); font-size: 14px; }
+.hdr h1 { font-family: var(--disp); font-style: italic; font-weight: 800; font-size: 30px; line-height: 1.05; color: #FFFFFF; }
+.hdr .sub { color: #E3F3FB; font-size: 14px; }
 .hdr .tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.hdr .linkbtn { color: #FFFFFF; text-decoration: underline; }
 .linkbtn { background: none; border: none; color: var(--gold); font: 700 14px var(--body); cursor: pointer; padding: 8px; }
 .bulletin { margin: 14px 0 0; background: var(--surface); border: 1.5px solid var(--gold); border-radius: 12px; padding: 12px 14px; }
 .bulletin b { display: block; }
@@ -140,7 +141,7 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 <script src="config.js"></script>
 <script src="homework.js?v=2026.12.06-b"></script>
 <script>
-var CREW_VERSION = '2026.12.06-a';
+var CREW_VERSION = '2026.12.06-b';
 document.getElementById('ver').textContent = CREW_VERSION;
 var T = {
   en: { title: 'Championship Crew Board', sub: 'NCAA Division I College Cup · Cary, North Carolina',

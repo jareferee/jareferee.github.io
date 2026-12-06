@@ -24,12 +24,13 @@
      2026.12.02-f: the flags feed the Film room. Discuss goes to the crew debrief AND gets film; Review gets film for the official to review after the debrief. Help copy teaches it; the debrief feed stays Discuss only. Both languages.
      2026.12.02-e: publish drafts in two short calls, the main report then the crew (eval-write v6 crewOnly), so no single call brushes the gateway's 150 second limit on heavy games.
      2026.12.02-d: the laptop debrief. At laptop width the Debrief tab lays out in two columns, the conversation left and the work right, so the whole talk sits on one screen; keys 1 to 6 switch the Review tabs when not typing; mouse hover marks pickable topics. Phones keep the single column untouched. Both languages.
+     2026.12.06-a: the College Cup wears NCAA colors. The Association's blue (009CDE) as the accent, a deeper cut (006BA6) where text needs the contrast, near-black surfaces in dark and white in light. Red stays for cards, amber for warnings.
      2026.12.02-c: the championship wears NAIA colors. Royal blue surfaces from the NAIA mark (004990 family), red accents (E2383F family, lightened where small text needs the contrast), warnings keep amber so a warning never looks like branding. Light mode follows with the deep red on paper. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0D1525">
+<meta name="theme-color" content="#0A0F14">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>College Cup Evaluator</title>
@@ -281,11 +282,11 @@
 /* Barlow Condensed stands in for Bebas: italic 800 everywhere the display face is used. */
 [style*='--bebas'], .bebas { font-style: italic; font-weight: 800; }
 :root{
-  --bg:#06182E; --surface:#0C2F5E;
+  --bg:#0A0F14; --surface:#14212C;
   --ink:#FFFFFF; --ink-soft:rgba(255,255,255,.72); --ink-faint:rgba(255,255,255,.5); --ink-ghost:rgba(255,255,255,.3);
   --fill:rgba(255,255,255,.04); --fill2:rgba(255,255,255,.07); --edge:rgba(255,255,255,.1); --edge2:rgba(255,255,255,.16);
-  --nv:#0C2F5E;--nv2:#092348;--nv3:var(--bg);
-  --gold:#FF7B81;--glt:#FF9B9F;--gold-pale:rgba(226,56,63,.18);
+  --nv:#14212C;--nv2:#0E1820;--nv3:var(--bg);
+  --gold:#4DBFEF;--glt:#7FD3F7;--gold-pale:rgba(0,156,222,.18);
   --red:#E24B5A;--amber:#F5C842;--blue:#8FB3FF;--green:#3DBA63;
   --g4:#D6DCEA;--g6:#BFC9E0;
   --bebas:'Barlow Condensed',sans-serif;
@@ -294,13 +295,13 @@
 }
 /* Hub light theme: paper, white cards, program gold. */
 body.light{
-  --bg:#F2F5FA; --surface:#FFFFFF;
-  --ink:#15213A; --ink-soft:#46506A; --ink-faint:#67708A; --ink-ghost:#98A1B6;
-  --fill:#FFFFFF; --fill2:#E9EEF6; --edge:#D4DCE9; --edge2:#BFCADC;
-  --gold:#C8102E;--glt:#A50D24;--gold-pale:rgba(200,16,46,.14);
+  --bg:#F5F7F9; --surface:#FFFFFF;
+  --ink:#10161C; --ink-soft:#46525E; --ink-faint:#66727E; --ink-ghost:#98A3AE;
+  --fill:#FFFFFF; --fill2:#E9EEF2; --edge:#D5DCE3; --edge2:#BFC9D2;
+  --gold:#006BA6;--glt:#005A8C;--gold-pale:rgba(0,156,222,.14);
   --red:#C8102E;--amber:#B8860B;--green:#1E7B3A;
-  --g4:#3A4152;--g6:#46506A;
-  --nv3:#F2F5FA;
+  --g4:#3A4450;--g6:#46525E;
+  --nv3:#F5F7F9;
 }
 /* Light mode earns its contrast (2026.11.27-f, Jeff's test run): the
    dark theme's bright gold text washes out on cream, so the gold family
@@ -788,7 +789,7 @@ select option{background:#FFFFFF;color:#1B1F2A;}
 .metric-val{font-size:26px;}
 .metric-lbl{font-size:10px;}
 </style>
-<link rel="stylesheet" href="brand.css?v=2026.11.29-a">
+<link rel="stylesheet" href="brand.css?v=2026.12.06-a">
 </head>
 <body class="ev">
 <script>
@@ -1797,7 +1798,7 @@ function setLang(l) { LANG = l; try { localStorage.setItem('hub-lang', l); } cat
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-var EVAL_VERSION = '2026.12.05-c';
+var EVAL_VERSION = '2026.12.06-a';
 // College clock (HUB.clockMode 'college'): the big clock counts down and
 // stops when the referee stops it (the Pause button); there is no added
 // time, so the injury buttons stay hidden. Events are still stamped in
