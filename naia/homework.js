@@ -1,4 +1,5 @@
-// homework.js · 2026-12-05 e · match homework for the championship final
+// homework.js · 2026-12-06 f · match homework for the championship final
+// f: the crew section, added with the final assignments (186).
 // e: the final file, replacing the semifinal edition per the standing
 // note. One game, Monday December 7. Facts only, from published box
 // scores on the official NAIA statistics site, the two schools' own
@@ -7,7 +8,7 @@
 // to the tournament office. The crew section is added when the final
 // assignments are released.
 window.HOMEWORK = {
-  built: '2026-12-05',
+  built: '2026-12-06',
   games: {
     315: {
       meeting: 'ONE MEETING ON RECORD: September 16, 2025 at Cumberlands, a 0-0 draw. Grace outshot Cumberlands 7-1 in the second half; Cumberlands took the only two cautions (26:33 and 77:51). Both schools list no other meeting.',
@@ -20,6 +21,12 @@ window.HOMEWORK = {
           path: ['Nov 21 · beat Graceland 4-0 (opening round)', 'Dec 1 · beat Campbellsville 2-1 from behind (R16)', 'Dec 3 · beat Spring Arbor 1-0 (QF)', 'Dec 5 · drew Indiana Wesleyan 0-0, advanced 4-3 on kicks (SF)'],
           week: ['Goals: Abel 59:46 and Burns 84:50 off a penalty rebound (R16) · Hodkin 26:55 on a spilled save (QF) · none in the semifinal. They finish loose balls in the box.', 'The semifinal: outshot 21 to 10 and out-cornered 9 to 3, but Clapp made seven saves and Indiana Wesleyan hit the crossbar at 12:25. Kickers listed in the shootout: Pollock, Abel, Gefrorer, Felger.', 'Cards: none in the R16 · 84:23 YC Abel and 89:36 YC Pollock late in the quarterfinal · NONE in the semifinal.', 'Keepers: Hall the R16 including the 84:34 penalty save; Clapp the quarterfinal and all 110 minutes of the semifinal.'],
           watch: ['They played 110 minutes and a shootout on Saturday; Cumberlands played 90. Tired legs late bring late challenges: their only two cautions of the championship came after the 84th minute.', 'Comfortable defending deep and long. Expect a patient game with few clear chances, where one penalty-area decision can settle it.', 'High line pedigree: flagged offside three times in the R16. AR line discipline is the assignment.'] }
+      ],
+      crewPrior: [
+        'Every member of this crew has worked both finalists here, in the quarterfinals and the semifinals.',
+        'Cumberlands: quarterfinal against Marian (Tornes referee, Martinez AR2) and semifinal against College of Idaho (Martinez referee, Tornes AR1, Steiner AR2, Bergum fourth).',
+        'Grace: quarterfinal against Spring Arbor (Steiner AR1, Bergum AR2) and semifinal against Indiana Wesleyan (Bergum referee, Steiner AR1, Tornes AR2, Martinez fourth).',
+        'Both reviews that took a Cumberlands goal off came in those two games: Tornes refereed the quarterfinal, Martinez the semifinal.'
       ]
     }
   }
