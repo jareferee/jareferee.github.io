@@ -138,16 +138,16 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="homework.js?v=2026.12.05-a"></script>
+<script src="homework.js?v=2026.12.06-a"></script>
 <script>
-var CREW_VERSION = '2026.12.05-d';
+var CREW_VERSION = '2026.12.06-a';
 document.getElementById('ver').textContent = CREW_VERSION;
 var T = {
   en: { title: 'Championship Crew Board', sub: 'NCAA Division I College Cup · Cary, North Carolina',
     refresh: 'Refresh', loading: 'Loading the board...', everyone: 'Everyone',
     coachLink: 'Referee coach sign-in', evalFor: 'Evaluation', noteFor: 'Coach note', inProgress: 'In progress',
     complete: 'Complete', drafted: 'Report ready', read: 'Read the evaluation', hide: 'Hide the evaluation',
-    copy: 'Copy', copied: 'Copied', share: 'Send to your phone', shared: 'Sent', hw: 'Homework', hwHide: 'Hide homework', hwPath: 'The road here', hwWeek: 'At the championship', hwWatch: 'For the crew', filmRoom: 'Film room', refl: 'Your reflection', reflHint: 'What did you see? What would you keep, what would you change? It rides into your next evaluation and your week in review.', reflSave: 'Save reflection', reflOk: 'Saved. It rides into your next evaluation.', reflFail: 'Could not save. Try again.', reflAt: 'Reflection saved', wrTitle: 'Week in review', hwPrior: 'What this crew has already seen', hwSrc: 'From published box scores and schedules. Cautions listed are the record; any sit-out ruling belongs to the tournament office.', formal: 'The formal report', formalHide: 'Hide the formal report', scores: 'Score', notesH: 'Coaching notes',
+    copy: 'Copy', copied: 'Copied', share: 'Send to your phone', shared: 'Sent', hw: 'Homework', hwHide: 'Hide homework', hwPath: 'The road here', hwWeek: 'Season and discipline', hwWatch: 'For the crew', filmRoom: 'Film room', refl: 'Your reflection', reflHint: 'What did you see? What would you keep, what would you change? It rides into your next evaluation and your week in review.', reflSave: 'Save reflection', reflOk: 'Saved. It rides into your next evaluation.', reflFail: 'Could not save. Try again.', reflAt: 'Reflection saved', wrTitle: 'Week in review', hwPrior: 'What this crew has already seen', hwSrc: 'From published box scores and schedules. Cautions listed are the record; any sit-out ruling belongs to the tournament office.', formal: 'The formal report', formalHide: 'Hide the formal report', scores: 'Score', notesH: 'Coaching notes',
     moreEvals: 'More evaluations', updated: 'Updated', noGames: 'No games on the board yet.',
     played: 'Played', gameOne: 'game', gameMany: 'games', wrOne: 'review', wrMany: 'reviews',
     offline: 'The board could not load. Check the connection and pull to refresh.',
@@ -156,7 +156,7 @@ var T = {
     refresh: 'Actualizar', loading: 'Cargando el panel...', everyone: 'Todos',
     coachLink: 'Acceso del coach de árbitros', evalFor: 'Evaluación', noteFor: 'Nota del coach', inProgress: 'En curso',
     complete: 'Completa', drafted: 'Informe listo', read: 'Leer la evaluación', hide: 'Ocultar la evaluación',
-    copy: 'Copiar', copied: 'Copiado', share: 'Envíatela', shared: 'Enviada', hw: 'Tarea', hwHide: 'Ocultar tarea', hwPath: 'El camino hasta aquí', hwWeek: 'En el campeonato', hwWatch: 'Para el equipo arbitral', filmRoom: 'Sala de video', refl: 'Tu reflexión', reflHint: '¿Qué viste? ¿Qué repetirías y qué cambiarías? Acompaña tu próxima evaluación y tu resumen de la semana.', reflSave: 'Guardar reflexión', reflOk: 'Guardada. Acompaña tu próxima evaluación.', reflFail: 'No se pudo guardar. Intenta de nuevo.', reflAt: 'Reflexión guardada', wrTitle: 'Resumen de la semana', hwPrior: 'Lo que este equipo ya vio', hwSrc: 'De los box scores y calendarios publicados. Las amonestaciones listadas son el registro; cualquier suspensión la decide la oficina del torneo.', formal: 'El informe formal', formalHide: 'Ocultar el informe formal', scores: 'Puntuación', notesH: 'Notas de coaching',
+    copy: 'Copiar', copied: 'Copiado', share: 'Envíatela', shared: 'Enviada', hw: 'Tarea', hwHide: 'Ocultar tarea', hwPath: 'El camino hasta aquí', hwWeek: 'Temporada y disciplina', hwWatch: 'Para el equipo arbitral', filmRoom: 'Sala de video', refl: 'Tu reflexión', reflHint: '¿Qué viste? ¿Qué repetirías y qué cambiarías? Acompaña tu próxima evaluación y tu resumen de la semana.', reflSave: 'Guardar reflexión', reflOk: 'Guardada. Acompaña tu próxima evaluación.', reflFail: 'No se pudo guardar. Intenta de nuevo.', reflAt: 'Reflexión guardada', wrTitle: 'Resumen de la semana', hwPrior: 'Lo que este equipo ya vio', hwSrc: 'De los box scores y calendarios publicados. Las amonestaciones listadas son el registro; cualquier suspensión la decide la oficina del torneo.', formal: 'El informe formal', formalHide: 'Ocultar el informe formal', scores: 'Puntuación', notesH: 'Notas de coaching',
     moreEvals: 'Más evaluaciones', updated: 'Actualizado', noGames: 'Aún no hay partidos en el panel.',
     played: 'Jugados', gameOne: 'partido', gameMany: 'partidos', wrOne: 'resumen', wrMany: 'resúmenes',
     offline: 'El panel no pudo cargar. Revisa la conexión y actualiza.',
