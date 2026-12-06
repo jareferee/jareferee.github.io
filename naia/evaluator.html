@@ -18,6 +18,7 @@
      2026.12.01-b: a reviews opener. A game that left video tracks (free video moments, or a video time on an incident) gets a debrief question about one review, from challenge to decision; and the none-scrub catches the longer variants (None for this game, Nothing to report) without touching real sentences that happen to start with the word none.
      2026.12.02-a: Fill video times learns the college clock. In college mode the match clock stops, so anchor plus minute drifts by every stoppage; Fill now interpolates between the nearest known points in the same half (the kickoff anchors plus every typed video time), and each typed time sharpens the next Fill. US Soccer mode is unchanged, and typed times are never overwritten in either mode.
      2026.12.02-b: the clock stops itself on goals in college mode. Logging a goal pauses the running clock, the Resume tap at the restart stays the coach's, and a golden-goal winner is left to the full-time flow. Cards, injuries and penalty kicks stay manual by choice.
+     2026.12.05-c: kicks from the mark can be corrected. Undo last kick, Swap the teams (every result kept, each kick moved to the other team) and Start kicks over, all rebuilding the score, round, turn and log together.
      2026.12.05-b: the half badge beside the clock follows a restored session (it stayed on 1ST HALF after a refresh in the second half).
      2026.12.05-a: exact to the second. In college mode every logged event carries time played as min:sec (it was the minute only), so film is cut from the real moment. Tap the clock to set it without refreshing: type what the scoreboard shows and it keeps running or stays stopped. The restore banner and the edit box take min:sec too. Both languages.
      2026.12.02-f: the flags feed the Film room. Discuss goes to the crew debrief AND gets film; Review gets film for the official to review after the debrief. Help copy teaches it; the debrief feed stays Discuss only. Both languages.
@@ -807,6 +808,10 @@ EV_T.es.clk_set_match = 'Escribe el tiempo de juego, al segundo. El reloj sigue 
 EV_T.en.clk_set_bad = 'Use minutes and seconds, like 40:47, within this half.';
 EV_T.es.clk_set_bad = 'Usa minutos y segundos, como 40:47, dentro de este tiempo.';
 EV_T.en.time_minute = 'Time (min:sec)'; EV_T.es.time_minute = 'Tiempo (min:seg)';
+EV_T.en.kftm_undo = 'Undo last kick'; EV_T.es.kftm_undo = 'Deshacer el último tiro';
+EV_T.en.kftm_swap = 'Swap the teams'; EV_T.es.kftm_swap = 'Intercambiar equipos';
+EV_T.en.kftm_restart = 'Start kicks over'; EV_T.es.kftm_restart = 'Reiniciar los tiros';
+EV_T.en.kftm_restart_q = 'Clear every kick and start the kicks again?'; EV_T.es.kftm_restart_q = '¿Borrar todos los tiros y empezar de nuevo?';
 function T(k) { var d = EV_T[LANG] || {}; return (d[k] != null ? d[k] : (EV_T.en[k] != null ? EV_T.en[k] : k)); }
 // Display label for a stored English value (incident types, reasons, involvement, difficulty).
 function L(v) { if (LANG === 'en') return v; var m = EV_T.es_values || {}; return m[v] || v; }
@@ -1792,7 +1797,7 @@ function setLang(l) { LANG = l; try { localStorage.setItem('hub-lang', l); } cat
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-var EVAL_VERSION = '2026.12.05-b';
+var EVAL_VERSION = '2026.12.05-c';
 // College clock (HUB.clockMode 'college'): the big clock counts down and
 // stops when the referee stops it (the Pause button); there is no added
 // time, so the injury buttons stay hidden. Events are still stamped in
@@ -4656,6 +4661,35 @@ function setCoinToss(team, el) {
   updateKFTMUI();
 }
 
+// Fixing a mistake in the kicks: every fix rebuilds the shootout from a
+// corrected list of kicks, so the score, the round, whose turn it is and
+// the event log always agree. Undo drops the last kick; Swap keeps every
+// result but gives each kick to the other team (the wrong team was
+// picked to go first); Start over clears the kicks.
+function kftmRebuild(list, homeFirst) {
+  var s = cur();
+  s.events = (s.events || []).filter(function (e) { return e.code !== 'KFT'; });
+  var wo = document.getElementById('kftm-winner-ov'); if (wo) wo.classList.remove('open');
+  KFTM.active = true; KFTM.round = 1; KFTM.homeFirst = homeFirst;
+  KFTM.currentTeam = homeFirst ? 'home' : 'away';
+  KFTM.kicks = []; KFTM.homeScore = 0; KFTM.awayScore = 0; KFTM.phase = 'normal';
+  var ch = document.getElementById('coin-home'), ca = document.getElementById('coin-away');
+  if (ch) ch.classList.toggle('sel', homeFirst); if (ca) ca.classList.toggle('sel', !homeFirst);
+  list.forEach(function (k) { KFTM.currentTeam = k.team; logKick(k.goal); });
+  updateKFTMUI(); renderLog(); saveState();
+}
+function kftmUndo() {
+  if (!KFTM.kicks.length) return;
+  kftmRebuild(KFTM.kicks.slice(0, -1).map(function (k) { return { team: k.team, goal: k.goal }; }), KFTM.homeFirst);
+}
+function kftmSwap() {
+  kftmRebuild(KFTM.kicks.map(function (k) { return { team: k.team === 'home' ? 'away' : 'home', goal: k.goal }; }), !KFTM.homeFirst);
+}
+function kftmRestart() {
+  if (KFTM.kicks.length && !confirm(T('kftm_restart_q'))) return;
+  kftmRebuild([], KFTM.homeFirst);
+}
+
 function logKick(isGoal) {
   var team = KFTM.currentTeam;
   var kick = { round:KFTM.round, team:team, goal:isGoal };
@@ -4937,6 +4971,11 @@ checkResumeOnLoad();
         <div class="kftm-team-nm" id="kftm-away-nm" data-t="away_2">AWAY</div>
         <div class="kftm-kicks-row" id="kftm-away-kicks"></div>
       </div>
+    </div>
+    <div style="display:flex;gap:8px;margin:0 0 12px">
+      <button type="button" class="bmo cancel" style="flex:1" onclick="kftmUndo()" data-t="kftm_undo">Undo last kick</button>
+      <button type="button" class="bmo cancel" style="flex:1" onclick="kftmSwap()" data-t="kftm_swap">Swap the teams</button>
+      <button type="button" class="bmo cancel" style="flex:1" onclick="kftmRestart()" data-t="kftm_restart">Start kicks over</button>
     </div>
     <button class="btn-end-kftm" onclick="endKFTM()" data-t="end_kicks">&#9654; End Kicks &amp; Go to Post-Match</button>
   </div>
