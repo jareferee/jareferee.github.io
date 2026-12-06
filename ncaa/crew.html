@@ -140,7 +140,7 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); pad
 <script src="config.js"></script>
 <script src="homework.js?v=2026.12.05-a"></script>
 <script>
-var CREW_VERSION = '2026.12.05-c';
+var CREW_VERSION = '2026.12.05-d';
 document.getElementById('ver').textContent = CREW_VERSION;
 var T = {
   en: { title: 'Championship Crew Board', sub: 'NCAA Division I College Cup · Cary, North Carolina',
@@ -335,8 +335,13 @@ function render() {
   // underneath so nobody scrolls the whole tournament to find tomorrow.
   var now = new Date();
   var todayStr = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
-  var upcoming = D.games.filter(function (g) { return (g.date || '') >= todayStr; });
-  var past = D.games.filter(function (g) { return (g.date || '') < todayStr; });
+  // A day folds away once it is over: its date has passed, or every game
+  // on it kicked off more than four hours ago (overtime and kicks fit).
+  var lastKick = {};
+  D.games.forEach(function (g) { var k = g.kickoff ? new Date(g.kickoff).getTime() : 0; if (!(lastKick[g.date] >= k)) lastKick[g.date] = k; });
+  var dayOver = function (d) { return (d || '') < todayStr || (d === todayStr && lastKick[d] > 0 && Date.now() - lastKick[d] > 4 * 3600 * 1000); };
+  var upcoming = D.games.filter(function (g) { return !dayOver(g.date); });
+  var past = D.games.filter(function (g) { return dayOver(g.date); });
   var lastDay = '';
   upcoming.forEach(function (g) {
     if (g.date !== lastDay) { lastDay = g.date; html += '<div class="day">' + esc(dayLabel(g.date)) + '</div>'; }
