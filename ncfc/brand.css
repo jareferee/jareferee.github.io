@@ -1,0 +1,50 @@
+/* brand.css · visitRaleigh.com Boys College Showcase · 2026-12-08
+   Loads after each page's own styles and recolors the shared tokens.
+   Navy with a red accent until the tournament's own artwork is dropped
+   in as assets/champ-mark.svg. Red stays for cards, amber for warnings. */
+
+/* ── Hub (app.css tokens) ── */
+:root {
+  --bg: #F4F6FA; --line: #D6DCE6;
+  --navy: #0B2545; --count: #0B2545; --focus: #0B2545;
+  --title: #0B2545; --c-hub: #0B2545;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #070D18; --surface: #111C2E; --line: #24344D; --note: #0C1524;
+    --navy: #FFFFFF; --count: #F3C64B; --title: #FFFFFF;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #070D18; --surface: #111C2E; --line: #24344D; --note: #0C1524;
+  --navy: #FFFFFF; --count: #F3C64B; --title: #FFFFFF;
+}
+
+/* ── Evaluator (its own token names; dark by default; body carries .ev) ── */
+body.ev { --nv: #111C2E; --nv2: #0C1524; }
+body.ev:not(.light) { --bg: #070D18; --surface: #111C2E; }
+body.ev.light { --bg: #F4F6FA; --fill2: #E8ECF3; --edge: #D6DCE6; --edge2: #C0C9D6; --nv3: #F4F6FA; }
+
+/* ── Lean (config lean): this tournament only. A referee sees the next
+   game, the crew and their feedback. A coach also sees Coaching and the
+   Evaluator. Nothing from the Colorado program shows. ── */
+.lean .sbx-guide, .lean .leanhide,
+.lean #seasonLine, .lean #pulseLine, .lean #evalLine, .lean #co90Line, .lean #asgLine,
+.lean #sessionsLine, .lean #premiumLine, .lean #familyLine, .lean #wrapLine,
+.lean #rulesNote, .lean #findRefEntry, .lean #dayUpcoming,
+.lean #s-day .foot, .lean #guideLink, .lean a[href="#help"] { display: none !important; }
+
+/* No Library here: it is the Colorado program's, so every door
+   to it is closed and the page itself is gone. */
+a[href^="library.html"], [data-tab-library] { display: none !important; }
+
+/* Library: the Colorado-only shelves stay home. */
+.filter-pill[data-cat="guide"], .filter-pill[data-cat="gameday"], .filter-pill[data-cat="career"],
+.filter-pill[data-cat="policy"], .filter-pill[data-cat="contacts"] { display: none !important; }
+
+/* Incident reports file through the Colorado backend; the Championship
+   uses its own match paperwork, so the button stays home too. */
+a[href^="incident.html"], a[href^="incident.html"] + .hint { display: none !important; }
+
+/* The Colorado sponsor card stays home. */
+.osicard { display: none !important; }
