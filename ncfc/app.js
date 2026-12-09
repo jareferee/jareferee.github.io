@@ -1,4 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
+// 2026-12-09 (a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
 // (the Edge Function's own message, never a bare non-2xx) and a fresh
 // draft names the model that wrote it; e: Start an evaluation
 // button on Coaching, payment pills on My evaluations rows, the RefEval
@@ -18,7 +19,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.08-d';
+  var VERSION = '2026.12.09-a';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -471,6 +472,7 @@
     // name keys; notes now do too, so the Day box and My notes only ever
     // show the person being viewed.
     S.notes = (r[3].data || []).filter(function (n) { return keys.indexOf(key(n.ref_name)) >= 0; });
+    S.replies = C.lean ? await loadReplies(S.notes.map(function (n) { return n.id; }).filter(Boolean)) : {};
     // Unread released feedback. The Hub is the channel, so the Hub says
     // when something new is waiting: a badge on the Notes tab and a gold
     // strip on Your day. Read tolerantly; the screen is whole without it.
@@ -2800,10 +2802,11 @@
     var list = Object.keys(names);
     var r2 = await Promise.all([
       mine.length ? sb.from('note_reads').select('observation_id,read_at').in('observation_id', mine) : Promise.resolve({ data: [] }),
-      list.length ? sb.from('observations').select('ref_name,date,observer,rater_role,final_note,cleaned_note,area').in('ref_name', list).in('cleanup_status', ['approved', 'edited']).order('date', { ascending: false }).limit(500) : Promise.resolve({ data: [] })
+      list.length ? sb.from('observations').select('id,ref_name,date,observer,rater_role,final_note,cleaned_note,area').in('ref_name', list).in('cleanup_status', ['approved', 'edited']).order('date', { ascending: false }).limit(500) : Promise.resolve({ data: [] })
     ]);
     S.coach.reads = {}; (r2[0].data || []).forEach(function (x) { S.coach.reads[String(x.observation_id)] = x.read_at; });
     S.coach.seen = {}; (r2[1].data || []).forEach(function (o) { var k = key(o.ref_name); (S.coach.seen[k] = S.coach.seen[k] || []).push(o); });
+    S.coach.replies = C.lean ? await loadReplies(mine.concat((r2[1].data || []).map(function (o) { return o.id; })).filter(function (v, i2, arr) { return v && arr.indexOf(v) === i2; })) : {};
   }
   function obsMineOr() {
     var ks = (S.me.nameKeys || []).map(function (k) { return k.replace(/[,()]/g, ' ').trim(); }).filter(Boolean);
@@ -2971,17 +2974,59 @@
       (C.lean && crew.length > 1 ? '<div class="crewbtn' + (whole ? ' on' : '') + '" role="button" tabindex="0" data-crew="crew"><span><span class="t">' + esc(t('wholeCrew')) + '</span><br><span class="s">' + esc(t('wholeCrewHint')) + '</span></span><span class="pill" style="background:var(--navy);color:var(--surface);flex-shrink:0">' + esc(whole ? t('writingFor') : t('tapToNote')) + '</span></div>' : '') +
       (S.coach.ref ? (whole ? '' : priorNotesHtml(g[S.coach.ref])) + '<div class="card" id="noteCard" style="gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for="noteText" style="font-weight:700">' + esc(t('noteLabel')) + '</label>' + (Mic.ok() ? '<button class="btn outline small" id="micBtn" type="button" aria-pressed="false">' + esc(t('micTalk')) + '</button>' : '') + '</div>' +
         '<textarea id="noteText" placeholder="' + esc(t('notePlaceholder')) + '"></textarea><div class="hint" id="micHint">' + esc(Mic.ok() ? t('micHint') : t('micKeyboard')) + '</div>' +
-        '<button class="btn primary" id="saveNote">' + esc(t('saveNote')) + '</button><div class="msg" id="noteMsg" hidden></div>' +
+        (C.lean ? '<div id="writeBtns" class="stack"><button class="btn primary" id="cleanNote">' + esc(t('cleanBtn')) + '</button><button class="btn outline" id="saveNote">' + esc(t('ownWords')) + '</button></div><div id="cleanBox" hidden></div>'
+                : '<button class="btn primary" id="saveNote">' + esc(t('saveNote')) + '</button>') + '<div class="msg" id="noteMsg" hidden></div>' +
         (C.lean ? '' : '<div class="hint" style="font-weight:700">' + esc(t('areaLabel')) + '</div><div class="chips">' + AREAS.map(function (a) { return '<button class="chip-btn' + (S.coach.area === a ? ' on' : '') + '" data-area="' + a + '">' + esc(t('areas.' + a)) + '</button>'; }).join('') + '</div>') +
 
         '<div class="hint">' + esc(t('signedAs')) + ' ' + esc(S.me.first_name + ' ' + S.me.last_name) + ', ' + esc(signed) + '</div>' + (C.lean ? '<div class="hint">' + esc(t('keptNotice')) + '</div>' : '') + '</div>' : '');
     var mb = $('micBtn'); if (mb) mb.onclick = function () { Mic.toggle($('noteText'), mb, $('micHint')); };
     $('coachGameBody').querySelectorAll('[data-crew]').forEach(function (b) { var pick = function () { S.coach.ref = b.getAttribute('data-crew'); S.coach.area = null; S.coach.nudged = false; renderCoachGame(id); var ta = $('noteText'); if (ta) ta.focus(); }; b.onclick = pick; b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }; });
     $('coachGameBody').querySelectorAll('[data-area]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-area'); S.coach.area = S.coach.area === a ? null : a; $('coachGameBody').querySelectorAll('[data-area]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-area') === S.coach.area); }); }; });
+    // Showcase: speak or type, let the cleanup tidy it, read both side by
+    // side, change the clean version if needed, then publish. Nothing is
+    // saved and nothing reaches the referee until a Publish button.
+    var DR = { ai: '' };
+    var writing = function (on) { ['writeBtns', 'noteText', 'micBtn', 'micHint'].forEach(function (i2) { var el = $(i2); if (el) el.style.display = on ? '' : 'none'; }); };
+    var backToWrite = function () { $('cleanBox').hidden = true; $('cleanBox').innerHTML = ''; writing(true); DR.ai = ''; $('noteText').focus(); };
+    var cb = $('cleanNote');
+    if (cb) cb.onclick = async function () {
+      var said = ($('noteText').value || '').trim();
+      if (!said) { $('noteText').focus(); return; }
+      Mic.stop();
+      var m0 = $('noteMsg'); m0.hidden = true;
+      cb.disabled = true; cb.textContent = t('cleanBusy');
+      var out = '', garbled = false;
+      try {
+        var rc = await sb.functions.invoke('note-clean', { body: { polish: said, ref: whole ? '' : g[S.coach.ref], position: whole ? 'crew' : String(S.coach.ref).toUpperCase(), age: g.age_group || '', lang: S.lang } });
+        var d = rc && rc.data;
+        if (!rc.error && d && d.status === 'ok' && d.cleanedNote) out = String(d.cleanedNote).trim();
+        else if (d && d.status === 'garbled') garbled = true;
+      } catch (eC) {}
+      cb.disabled = false; cb.textContent = t('cleanBtn');
+      if (!out) { m0.hidden = false; m0.className = 'msg bad'; m0.textContent = t(garbled ? 'cleanGarbled' : 'cleanFail'); return; }
+      DR.ai = out;
+      writing(false);
+      $('cleanBox').hidden = false;
+      $('cleanBox').innerHTML = '<div class="side said"><div class="col"><b>' + esc(t('saidLabel')) + '</b><div style="white-space:pre-wrap">' + esc(said) + '</div><div style="margin-top:8px"><button class="linkbtn" id="changeSaid" type="button">' + esc(t('changeSaid')) + '</button></div></div>' +
+        '<div class="col"><b><label for="cleanText">' + esc(t('cleanedLabel')) + '</label></b><textarea id="cleanText"></textarea></div></div>' +
+        '<div class="hint" style="margin:10px 0">' + esc(t('cleanHint')) + '</div>' +
+        '<div class="stack"><button class="btn primary" id="saveClean">' + esc(t('publishClean')) + '</button><button class="btn outline" id="saveOwn">' + esc(t('ownWords')) + '</button></div>';
+      $('cleanText').value = out;
+      $('changeSaid').onclick = backToWrite;
+      $('saveClean').onclick = function () { var fin = ($('cleanText').value || '').trim(); if (!fin) { $('cleanText').focus(); return; } doSave($('saveClean'), 'publishClean', said, fin); };
+      $('saveOwn').onclick = function () { doSave($('saveOwn'), 'ownWords', said, ''); };
+      $('cleanBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
     var save = $('saveNote');
-    if (save) save.onclick = async function () {
+    if (save) save.onclick = function () {
       var text = ($('noteText').value || '').trim();
       if (!text) { $('noteText').focus(); return; }
+      doSave(save, C.lean ? 'ownWords' : 'saveNote', text, '');
+    };
+    // text is what the coach said or typed; fin, when given, is the cleaned
+    // version they confirmed. Both are kept, with the cleanup's own draft.
+    async function doSave(save, saveKey, text, fin) {
+      Mic.stop();
       // The note-quality nudge: a very short note gets one gentle ask
       // to add the moment and the next step; the second press saves.
       if (!C.lean && text.length < 40 && !S.coach.nudged) {
@@ -2991,6 +3036,7 @@
         return;
       }
       save.disabled = true; save.textContent = t('savingNote');
+      var pre = whole ? t('wholeCrewPrefix') + ' ' : '';
       try {
         // Database-first (dual-write retirement, slice two): the note
         // lands in observations directly; nothing touches the sheet.
@@ -2999,8 +3045,8 @@
         var nowIso = new Date().toISOString();
         var kd = g.kickoff ? new Date(g.kickoff) : null;
         var kt = kd ? ('0' + kd.getHours()).slice(-2) + ':' + ('0' + kd.getMinutes()).slice(-2) + ':00' : null;
-        var words = whole ? t('wholeCrewPrefix') + ' ' + text : text;
-        var ins = await sb.from('observations').insert(targets.map(function (k) { return {
+        var words = pre + text, shown = fin ? pre + fin : words;
+        var ins = await sb.from('observations').insert(targets.map(function (k) { var row0 = {
           org_id: S.me.org_id, src_key: nowIso + '|' + g[k] + '|' + g.game_id + (whole ? '|crew' : ''),
           created_at: nowIso, ref_name: g[k],
           observer: S.me.first_name + ' ' + S.me.last_name, observer_roles: signed, rater_role: signed,
@@ -3008,26 +3054,43 @@
           kickoff_time: kt, official_role: String(k).toUpperCase(),
           position: String(k).toUpperCase(),
           public_notes: words, area: S.coach.area || null, cleanup_status: 'pending'
-        }; }));
+        }; if (fin) { row0.cleaned_note = pre + DR.ai; row0.final_note = shown; row0.cleaned_at = nowIso; } return row0; }));
         if (ins.error) throw new Error(ins.error.message);
         targets.forEach(function (k) {
-          var row = { date: g.date, ref_name: g[k], observer: S.me.first_name + ' ' + S.me.last_name, rater_role: signed, public_notes: words, final_note: C.lean ? words : null, cleanup_status: C.lean ? 'approved' : 'pending', area: S.coach.area, field: g.field, created_at: nowIso };
+          var row = { date: g.date, ref_name: g[k], observer: S.me.first_name + ' ' + S.me.last_name, rater_role: signed, public_notes: words, cleaned_note: fin ? pre + DR.ai : null, final_note: C.lean ? shown : null, cleanup_status: C.lean ? 'approved' : 'pending', area: S.coach.area, field: g.field, created_at: nowIso };
           S.coach.notes.unshift(row);
           if (C.lean) { var sk = key(g[k]); (S.coach.seen[sk] = S.coach.seen[sk] || []).unshift(row); }
         });
         $('noteCard').innerHTML = '<div class="btn done"><span class="disp">' + esc(t('noteSaved')) + '</span><small>' + esc(refName) + ', ' + esc(clock(new Date().toISOString())) + '</small></div><div class="hint">' + esc(t(C.lean ? 'noteSavedNow' : 'noteSavedHint')) + '</div><button class="btn outline" id="anotherRef">' + esc(t('another')) + '</button>';
         $('anotherRef').onclick = function () { S.coach.ref = null; S.coach.area = null; renderCoachGame(id); };
       } catch (e) {
-        save.disabled = false; save.textContent = t('saveNote');
+        save.disabled = false; save.textContent = t(saveKey);
         var m = $('noteMsg'); m.hidden = false; m.className = 'msg bad'; m.textContent = navigator.onLine ? t('noteRefused') : t('noteFailed');
       }
-    };
+    }
+  }
+  // What a referee wrote back on a note (208). Read tolerantly: the
+  // screen is whole without the table.
+  async function loadReplies(ids) {
+    var out = {};
+    try {
+      for (var i = 0; i < ids.length; i += 150) {
+        var r = await sb.from('note_replies').select('obs_id,text,updated_at').in('obs_id', ids.slice(i, i + 150));
+        if (r.error) return out;
+        (r.data || []).forEach(function (x) { out[String(x.obs_id)] = x; });
+      }
+    } catch (e) {}
+    return out;
+  }
+  function replyLine(id) {
+    var rp = id && (S.coach.replies || {})[String(id)];
+    return rp && rp.text ? '<div class="reply-line"><b>' + esc(t('replyFrom')) + '</b> ' + esc(rp.text) + '</div>' : '';
   }
   function priorNotesHtml(name) {
     var arr = ((S.coach.seen || {})[key(name)] || []).slice(0, C.lean ? 6 : 3);
     if (!arr.length) return '<div class="note"><div class="text hint" style="color:var(--red)">' + esc(t('notSeenLong')) + '</div></div>';
     return '<div class="note"><div class="who">' + esc(t('alreadySaid').replace('{n}', ((S.coach.seen || {})[key(name)] || []).length)) + '</div>' + arr.map(function (o) {
-      return '<div class="text" style="font-size:15px"><span class="hint">' + esc(dayLong(o.date)) + ', ' + esc(o.observer || '') + (o.rater_role ? ', ' + esc(o.rater_role) : '') + ':</span> ' + esc(o.final_note || o.cleaned_note || o.public_notes || '') + '</div>';
+      return '<div class="text" style="font-size:15px"><span class="hint">' + esc(dayLong(o.date)) + ', ' + esc(o.observer || '') + (o.rater_role ? ', ' + esc(o.rater_role) : '') + ':</span> ' + esc(o.final_note || o.cleaned_note || o.public_notes || '') + '</div>' + replyLine(o.id);
     }).join('') + '</div>';
   }
   function renderMyNotes() {
@@ -3038,7 +3101,7 @@
       var readAt = (S.coach.reads || {})[String(n.id)];
       if (ok && readAt) label = t('readBy') + ' ' + dayLong(readAt.slice(0, 10));
       return '<div class="card" style="gap:8px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><div><b>' + refLink(n.ref_name || '') + '</b> <span class="hint">' + esc(dayLong(n.date)) + (n.field ? ', ' + esc(n.field) : '') + (n.area ? ', ' + esc(t('areas.' + n.area)) : '') + '</span></div><span class="pill' + (ok ? ' ok' : '') + '">' + esc(label) + '</span></div>' +
-        '<div class="side three"><div class="col"><b>' + esc(t('rawLabel')) + '</b>' + esc(n.public_notes || '') + '</div><div class="col"><b>' + esc(t('aiLabel')) + '</b>' + (n.cleaned_note ? esc(n.cleaned_note) : '<span class="hint">' + esc(t('notCleaned')) + '</span>') + '</div><div class="col"><b>' + esc(t('releasedLabel')) + '</b>' + (ok ? esc(n.final_note || n.cleaned_note || '') : '<span class="hint">' + esc(t('notReleased')) + '</span>') + '</div></div>' + (n.coach_tip ? '<div class="hint" style="margin-top:6px"><b>' + esc(t('tipLabel')) + '</b> ' + esc(n.coach_tip) + '</div>' : '') +
+        '<div class="side three"><div class="col"><b>' + esc(t('rawLabel')) + '</b>' + esc(n.public_notes || '') + '</div><div class="col"><b>' + esc(t('aiLabel')) + '</b>' + (n.cleaned_note ? esc(n.cleaned_note) : '<span class="hint">' + esc(t('notCleaned')) + '</span>') + '</div><div class="col"><b>' + esc(t('releasedLabel')) + '</b>' + (ok ? esc(n.final_note || n.cleaned_note || '') : '<span class="hint">' + esc(t('notReleased')) + '</span>') + '</div></div>' + (n.coach_tip ? '<div class="hint" style="margin-top:6px"><b>' + esc(t('tipLabel')) + '</b> ' + esc(n.coach_tip) + '</div>' : '') + replyLine(n.id) +
         (n.coach_issue ? '<div class="hint" style="border:1px solid var(--gold);border-radius:8px;padding:8px">' + esc(t('flagNoteSet').replace('{w}', n.coach_issue)) + '</div>' : (n.id ? '<div><button class="linkbtn" data-flagnote="' + n.id + '">' + esc(t('flagNoteBtn')) + '</button></div>' : '')) + '</div>';
     };
     var recent = S.coach.notes.filter(function (n) { return !n.date || n.date >= cut; }), older = S.coach.notes.filter(function (n) { return n.date && n.date < cut; });
@@ -5410,10 +5473,27 @@
         '<span class="who">' + esc(n.observer || '') + (n.rater_role ? ', ' + esc(n.rater_role) : '') + (n.date ? ', ' + esc(dayLong(n.date)) : '') + (n.field ? ', ' + esc(n.field) : '') + '</span>' +
         (pills ? '<span class="note-pills">' + pills + '</span>' : '') +
         '<svg class="note-chev" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M6 8l4 4 4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>' +
-        '<div class="text" hidden>' + esc(body || t('noteNoText')) + '</div></div>';
+        '<div class="text" hidden>' + esc(body || t('noteNoText')) + (C.lean && released && n.id ? replyBox(n) : '') + '</div></div>';
+    };
+    // The referee's own comment back to the coach, one per note (208).
+    var replyBox = function (n) {
+      var rp = (S.replies || {})[String(n.id)];
+      return '<div class="reply-box"><label for="rp-' + n.id + '">' + esc(t('replyLabel')) + '</label><textarea id="rp-' + n.id + '" maxlength="1500" placeholder="' + esc(t('replyHint')) + '">' + esc(rp && rp.text || '') + '</textarea>' +
+        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn outline small" type="button" data-reply="' + n.id + '">' + esc(t('replySend')) + '</button><span class="hint" id="rpm-' + n.id + '">' + (rp && rp.text ? esc(t('replySent')) : '') + '</span></div></div>';
     };
     var recent = S.notes.filter(function (n) { return !n.date || n.date >= cut; }), older = S.notes.filter(function (n) { return n.date && n.date < cut; });
     $('notesList').innerHTML = S.notes.length ? recent.map(noteCard).join('') + (older.length ? fold('notes-older', t('olderNotes'), older.length, older.map(noteCard).join(''), !recent.length) : '') : '<div class="note"><div class="text hint">' + esc(t('noNotes')) + '</div></div>';
+    $('notesList').querySelectorAll('[data-reply]').forEach(function (b) {
+      b.onclick = async function () {
+        var id = b.getAttribute('data-reply'), txt = ($('rp-' + id).value || '').trim(), m = $('rpm-' + id);
+        b.disabled = true; m.textContent = '';
+        var r = await sb.rpc('note_reply', { p_obs: parseInt(id, 10), p_text: txt });
+        b.disabled = false;
+        if (r.error) { m.textContent = t('replyFail'); return; }
+        S.replies = S.replies || {}; if (txt) S.replies[id] = { obs_id: id, text: txt }; else delete S.replies[id];
+        m.textContent = t(txt ? 'replySent' : 'replyGone');
+      };
+    });
     $('notesList').querySelectorAll('[data-note-open]').forEach(function (b) {
       b.onclick = function () {
         var tx = b.parentElement.querySelector('.text');
