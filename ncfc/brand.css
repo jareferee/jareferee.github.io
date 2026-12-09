@@ -1,13 +1,13 @@
-/* brand.css · visitRaleigh.com Boys College Showcase · 2026-12-08
+/* brand.css · visitRaleigh.com Boys College Showcase · 2026-12-08 (b)
    Loads after each page's own styles and recolors the shared tokens.
-   Navy with a red accent until the tournament's own artwork is dropped
-   in as assets/champ-mark.svg. Red stays for cards, amber for warnings. */
+   The Showcase Series mark's own navy (0A4168) and gold. Red stays for
+   cards, amber for warnings. */
 
 /* ── Hub (app.css tokens) ── */
 :root {
   --bg: #F4F6FA; --line: #D6DCE6;
-  --navy: #0B2545; --count: #0B2545; --focus: #0B2545;
-  --title: #0B2545; --c-hub: #0B2545;
+  --navy: #0A4168; --count: #0A4168; --focus: #0A4168;
+  --title: #0A4168; --c-hub: #0A4168;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {

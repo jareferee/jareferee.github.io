@@ -17,9 +17,11 @@ window.HUB = {
   tz: 'America/New_York',
   championship: true,
   lean: true,
+  rulesPage: 'rules.html',   // the tournament's rules, condensed, on Your day for everyone
+  halfLen: 40,               // every age plays 2 x 40 here; the Evaluator starts from that
   oldHub: '',
   library: '',
   hotline: '',
   hotlineShown: '',
-  marks: { csa: 'assets/champ-mark.svg', program: 'assets/champ-mark.svg', ja: 'assets/jareferee-mark.png' }
+  marks: { csa: 'assets/showcase.png', program: 'assets/showcase.png', ja: 'assets/jareferee-mark.png' }
 };
