@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-09 (a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
+// 2026-12-09 (b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
 // (the Edge Function's own message, never a bare non-2xx) and a fresh
 // draft names the model that wrote it; e: Start an evaluation
 // button on Coaching, payment pills on My evaluations rows, the RefEval
@@ -19,7 +19,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.09-a';
+  var VERSION = '2026.12.09-b';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -2807,6 +2807,9 @@
     S.coach.reads = {}; (r2[0].data || []).forEach(function (x) { S.coach.reads[String(x.observation_id)] = x.read_at; });
     S.coach.seen = {}; (r2[1].data || []).forEach(function (o) { var k = key(o.ref_name); (S.coach.seen[k] = S.coach.seen[k] || []).push(o); });
     S.coach.replies = C.lean ? await loadReplies(mine.concat((r2[1].data || []).map(function (o) { return o.id; })).filter(function (v, i2, arr) { return v && arr.indexOf(v) === i2; })) : {};
+    // Private notes to the leadership (209): only holders of the private_notes unlock read them.
+    S.coach.priv = [];
+    if (C.lean && iCan('private_notes')) { try { var pv = await sb.from('staff_notes').select('id,author_name,about_name,context,body,created_at').order('created_at', { ascending: false }).limit(200); if (!pv.error) S.coach.priv = pv.data || []; } catch (eP) {} }
   }
   function obsMineOr() {
     var ks = (S.me.nameKeys || []).map(function (k) { return k.replace(/[,()]/g, ' ').trim(); }).filter(Boolean);
@@ -2945,7 +2948,10 @@
       return '<a class="item' + (isMyField(g) ? ' mine' : '') + '" href="#coach/game/' + esc(g.game_id) + '"><div><div class="when"><div class="disp">' + esc(clock(g.kickoff)) + '</div><div class="sub">' + esc(g.field || '') + ', ' + esc(g.age_group || '') + (isMyField(g) ? ', <b>' + esc(t('yours')) + '</b>' : '') + '</div></div><div class="hint">' + crew + '</div></div><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>';
     };
     var played = games.filter(function (g) { return gameState(g) === 'done'; }), ahead = games.filter(function (g) { return gameState(g) !== 'done'; });
-    $('coachGames').innerHTML = (games.length ? '<div class="pad hint" style="padding-top:12px">' + esc(t('redMeans')) + ((S.coach.mine || []).length ? ' ' + esc(t('goldMeans')) : '') + '</div>' : '') +
+    var privHtml = C.lean && iCan('private_notes') ? fold('coach-priv', t('privList'), (S.coach.priv || []).length, (S.coach.priv || []).length ? (S.coach.priv || []).map(function (p) {
+      return '<div class="note"><div class="who">' + esc(p.author_name || '') + (p.about_name ? ' ' + esc(t('privAbout')) + ' ' + esc(p.about_name) : '') + '</div><div class="hint">' + esc(dayLong(String(p.created_at).slice(0, 10))) + ', ' + esc(clock(p.created_at)) + (p.context ? '. ' + esc(p.context) : '') + '</div><div class="text" style="white-space:pre-wrap">' + esc(p.body || '') + '</div></div>';
+    }).join('') : '<div class="hint">' + esc(t('privNone')) + '</div>', false) : '';
+    $('coachGames').innerHTML = privHtml + (games.length ? '<div class="pad hint" style="padding-top:12px">' + esc(t('redMeans')) + ((S.coach.mine || []).length ? ' ' + esc(t('goldMeans')) : '') + '</div>' : '') +
       '<div class="list">' + ahead.map(rowOfGame).join('') + '</div>' +
       (played.length ? fold('coach-played', t('playedGames'), played.length, '<div class="list" style="padding-top:0">' + played.map(rowOfGame).join('') + '</div>', !ahead.length) : '');
   }
@@ -2978,7 +2984,22 @@
                 : '<button class="btn primary" id="saveNote">' + esc(t('saveNote')) + '</button>') + '<div class="msg" id="noteMsg" hidden></div>' +
         (C.lean ? '' : '<div class="hint" style="font-weight:700">' + esc(t('areaLabel')) + '</div><div class="chips">' + AREAS.map(function (a) { return '<button class="chip-btn' + (S.coach.area === a ? ' on' : '') + '" data-area="' + a + '">' + esc(t('areas.' + a)) + '</button>'; }).join('') + '</div>') +
 
-        '<div class="hint">' + esc(t('signedAs')) + ' ' + esc(S.me.first_name + ' ' + S.me.last_name) + ', ' + esc(signed) + '</div>' + (C.lean ? '<div class="hint">' + esc(t('keptNotice')) + '</div>' : '') + '</div>' : '');
+        '<div class="hint">' + esc(t('signedAs')) + ' ' + esc(S.me.first_name + ' ' + S.me.last_name) + ', ' + esc(signed) + '</div>' + (C.lean ? '<div class="hint">' + esc(t('keptNotice')) + '</div>' : '') + '</div>' +
+        (C.lean ? '<div class="card" style="gap:10px"><button class="btn outline" id="privOpen" type="button" aria-expanded="false">' + esc(t('privTitle')) + '</button><div id="privBox" class="stack" style="display:none" hidden><div class="hint">' + esc(t('privHint')) + '</div><textarea id="privText" style="min-height:110px" maxlength="4000"></textarea><button class="btn primary" id="privSend" type="button">' + esc(t('privSend')) + '</button><div class="msg" id="privMsg" hidden></div></div></div>' : '') : '');
+    var po = $('privOpen'); if (po) po.onclick = function () { var bx = $('privBox'); bx.hidden = !bx.hidden; bx.style.display = bx.hidden ? 'none' : ''; po.setAttribute('aria-expanded', String(!bx.hidden)); if (!bx.hidden) $('privText').focus(); };
+    var ps = $('privSend');
+    if (ps) ps.onclick = async function () {
+      var body = ($('privText').value || '').trim(), pm = $('privMsg');
+      if (!body) { $('privText').focus(); return; }
+      ps.disabled = true; pm.hidden = true;
+      var about = whole ? t('wholeCrew') : g[S.coach.ref];
+      var ctx = dayLong(g.date) + ', ' + (g.field || '') + (g.age_group ? ', ' + g.age_group : '') + ', ' + (g.home || '') + ' v ' + (g.away || '');
+      var r = await sb.rpc('staff_note_add', { p_about: about, p_game: String(g.game_id), p_context: ctx, p_body: body });
+      ps.disabled = false; pm.hidden = false;
+      if (r.error) { pm.className = 'msg bad'; pm.textContent = t('privFail'); return; }
+      pm.className = 'msg ok'; pm.textContent = t('privSent'); $('privText').value = '';
+      if (iCan('private_notes')) (S.coach.priv = S.coach.priv || []).unshift({ author_name: S.me.first_name + ' ' + S.me.last_name, about_name: about, context: ctx, body: body, created_at: new Date().toISOString() });
+    };
     var mb = $('micBtn'); if (mb) mb.onclick = function () { Mic.toggle($('noteText'), mb, $('micHint')); };
     $('coachGameBody').querySelectorAll('[data-crew]').forEach(function (b) { var pick = function () { S.coach.ref = b.getAttribute('data-crew'); S.coach.area = null; S.coach.nudged = false; renderCoachGame(id); var ta = $('noteText'); if (ta) ta.focus(); }; b.onclick = pick; b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }; });
     $('coachGameBody').querySelectorAll('[data-area]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-area'); S.coach.area = S.coach.area === a ? null : a; $('coachGameBody').querySelectorAll('[data-area]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-area') === S.coach.area); }); }; });
