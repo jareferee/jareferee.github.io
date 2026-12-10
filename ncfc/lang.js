@@ -1926,7 +1926,7 @@ window.LANG = {
     lastName: 'Apellido',
     emailLabel: 'Correo (con el que iniciará sesión)',
     cityLabel: 'Ciudad',
-    crewPickHint: 'Toca un nombre y escribe o habla. Lo leen en cuanto guardas, con tu nombre.',
+    crewPickHint: 'Toca un nombre y escribe o habla. Lo leen en cuanto publicas, con tu nombre.',
     wholeCrew: 'Todo el equipo arbitral',
     wholeCrewHint: 'Una sola nota que recibe cada oficial de este partido.',
     wholeCrewPrefix: 'Para todo el equipo arbitral:',
