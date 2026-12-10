@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-10 (a: walk-through polish: home tile wording fits, "Seen 3 times, last Thursday")
+// 2026-12-10 (b: View as shows that person's welcome note and their Showcase screens, not the owner's; a: walk-through polish: home tile wording fits, "Seen 3 times, last Thursday")
 // 2026-12-09 (g: what other coaches already said is compiled the same way, one block per coach; f: a Showcase referee reads feedback by game, one card per coach with everything that coach wrote, one comment back per coach; e: at the Showcase a crew row has one thing to tap, the row; the Colorado referee card and its badges are not offered; d: at the Showcase everyone, the owner included, gets the coach's screens only (owner link at the foot brings the rest back); private notes tile for the leadership; the park map redrawn to look like the venue's own; c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
 // (the Edge Function's own message, never a bare non-2xx) and a fresh
 // draft names the model that wrote it; e: Start an evaluation
@@ -20,7 +20,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.10-a';
+  var VERSION = '2026.12.10-b';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -2575,7 +2575,8 @@
     renderWrap();
     if (ER.prog === undefined) { ER.prog = null; sb.rpc('eval_progress').then(function (pr) { ER.prog = pr.data || null; var el = $('evalProg'); if (el) el.innerHTML = progressHtml(ER.prog); }); }
     $('evalLine').innerHTML = coachEvalHtml + '<div id="evalProg">' + progressHtml(ER.prog) + '</div>' + (myEval ? '<div class="card" style="border-color:var(--gold);gap:4px"><b>' + esc(t('evalReqTitle')) + '</b><div>' + esc(dayLong(myEval.game_date)) + ', ' + esc(myEval.venue || '') + '. ' + esc(t('evalPurpose.' + myEval.purpose)) + '. ' + esc(t('evalStatus.' + myEval.status)) + '</div></div>' : '');
-    if (C.lean && S.welcome === undefined) { S.welcome = null; sb.from('person_notes').select('title,body,signed').order('id').then(function (r) { S.welcome = (r && r.data) || []; var el = $('welcomeNote'); if (el) el.innerHTML = welcomeHtml(); }); }
+    // Fetched once per person: View as shows that person's notes, not the owner's.
+    if (C.lean && S.welcomeFor !== String(S.me.person_id)) { S.welcomeFor = String(S.me.person_id); S.welcome = null; sb.from('person_notes').select('title,body,signed').order('id').then(function (r) { S.welcome = (r && r.data) || []; var el = $('welcomeNote'); if (el) el.innerHTML = welcomeHtml(); }); }
     var wn = $('welcomeNote'); if (wn) wn.innerHTML = welcomeHtml();
     $('bulletins').innerHTML = (coachedHere && !C.lean ? '<div class="bulletin"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="9" stroke="currentColor" stroke-width="2"></circle><path d="M7 11.5l3 3 5-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg><div class="text">' + esc(t('coachHereToday')) + ' <a href="#" id="badgeLink">' + esc(t('lanyard')) + '</a><div id="badgeBox" hidden style="margin-top:8px"><img src="assets/badge.png" alt="" style="width:130px;border-radius:8px"><div class="hint">' + esc(t('badgeCaption')) + '</div></div></div></div>' : '') + S.bulletins.slice(0, 2).map(function (b) {
       return '<div class="bulletin"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="9" stroke="currentColor" stroke-width="2"></circle><path d="M11 6v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path><circle cx="11" cy="15.5" r="1.2" fill="currentColor"></circle></svg><div class="text">' + (b.title ? '<b>' + esc(b.title) + '</b> ' : '') + esc(b.body || '') + ' <span>' + esc(t('fromState')) + '.</span></div></div>';
@@ -2719,7 +2720,8 @@
   // person holds (the owner holds everything) stays out of sight unless
   // the owner turns All tools on from the foot of Your day.
   var LEAN_OK = ['hub', 'coaching', 'evaluations', 'private_notes'];
-  function leanFull() { try { return !!(S.me && S.me.real_admin && localStorage.getItem(C.org + '-all-tools') === '1'); } catch (e) { return false; } }
+  // Never while viewing as someone: View as must show exactly that person's Showcase screens.
+  function leanFull() { try { return !!(S.me && S.me.real_admin && !S.me.previewing && localStorage.getItem(C.org + '-all-tools') === '1'); } catch (e) { return false; } }
   function iCan(section) {
     if (C.lean && LEAN_OK.indexOf(section) < 0 && !leanFull()) return false;
     return !!(S.me && (S.me.unlocks || []).indexOf(section) >= 0);
