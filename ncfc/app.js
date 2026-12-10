@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-09 (b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
+// 2026-12-09 (c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
 // (the Edge Function's own message, never a bare non-2xx) and a fresh
 // draft names the model that wrote it; e: Start an evaluation
 // button on Coaching, payment pills on My evaluations rows, the RefEval
@@ -19,7 +19,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.09-b';
+  var VERSION = '2026.12.09-c';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -2951,9 +2951,10 @@
     var privHtml = C.lean && iCan('private_notes') ? fold('coach-priv', t('privList'), (S.coach.priv || []).length, (S.coach.priv || []).length ? (S.coach.priv || []).map(function (p) {
       return '<div class="note"><div class="who">' + esc(p.author_name || '') + (p.about_name ? ' ' + esc(t('privAbout')) + ' ' + esc(p.about_name) : '') + '</div><div class="hint">' + esc(dayLong(String(p.created_at).slice(0, 10))) + ', ' + esc(clock(p.created_at)) + (p.context ? '. ' + esc(p.context) : '') + '</div><div class="text" style="white-space:pre-wrap">' + esc(p.body || '') + '</div></div>';
     }).join('') : '<div class="hint">' + esc(t('privNone')) + '</div>', false) : '';
-    $('coachGames').innerHTML = privHtml + (games.length ? '<div class="pad hint" style="padding-top:12px">' + esc(t('redMeans')) + ((S.coach.mine || []).length ? ' ' + esc(t('goldMeans')) : '') + '</div>' : '') +
+    $('coachGames').innerHTML = privHtml + (C.lean ? '<div id="coachMap"></div>' : '') + (games.length ? '<div class="pad hint" style="padding-top:12px">' + esc(t('redMeans')) + ((S.coach.mine || []).length ? ' ' + esc(t('goldMeans')) : '') + '</div>' : '') +
       '<div class="list">' + ahead.map(rowOfGame).join('') + '</div>' +
       (played.length ? fold('coach-played', t('playedGames'), played.length, '<div class="list" style="padding-top:0">' + played.map(rowOfGame).join('') + '</div>', !ahead.length) : '');
+    if (C.lean) coachMap(games, rowOfGame);
   }
   async function renderCoachGame(id, crewKey) {
     var g = S.coach.games.filter(function (x) { return String(x.game_id) === String(id); })[0];
@@ -3016,20 +3017,21 @@
       Mic.stop();
       var m0 = $('noteMsg'); m0.hidden = true;
       cb.disabled = true; cb.textContent = t('cleanBusy');
-      var out = '', garbled = false;
+      var out = '', garbled = false, held = '', tip = '';
       try {
-        var rc = await sb.functions.invoke('note-clean', { body: { polish: said, ref: whole ? '' : g[S.coach.ref], position: whole ? 'crew' : String(S.coach.ref).toUpperCase(), age: g.age_group || '', lang: S.lang } });
+        var rc = await sb.functions.invoke('note-clean', { body: { polish: said, style: 'coach', observer: S.me.first_name + ' ' + S.me.last_name, ref: whole ? '' : g[S.coach.ref], position: whole ? 'crew' : String(S.coach.ref).toUpperCase(), age: g.age_group || '', lang: S.lang } });
         var d = rc && rc.data;
-        if (!rc.error && d && d.status === 'ok' && d.cleanedNote) out = String(d.cleanedNote).trim();
+        if (!rc.error && d && d.status === 'ok' && d.cleanedNote) { out = String(d.cleanedNote).trim(); tip = String(d.coachTip || ''); }
         else if (d && d.status === 'garbled') garbled = true;
+        else if (d && d.status === 'review') held = String(d.reason || '') || ' ';
       } catch (eC) {}
       cb.disabled = false; cb.textContent = t('cleanBtn');
-      if (!out) { m0.hidden = false; m0.className = 'msg bad'; m0.textContent = t(garbled ? 'cleanGarbled' : 'cleanFail'); return; }
+      if (!out) { m0.hidden = false; m0.className = 'msg bad'; m0.textContent = held ? t('cleanHeld') + (held.trim() ? ' ' + held.trim() : '') : t(garbled ? 'cleanGarbled' : 'cleanFail'); return; }
       DR.ai = out;
       writing(false);
       $('cleanBox').hidden = false;
       $('cleanBox').innerHTML = '<div class="side said"><div class="col"><b>' + esc(t('saidLabel')) + '</b><div style="white-space:pre-wrap">' + esc(said) + '</div><div style="margin-top:8px"><button class="linkbtn" id="changeSaid" type="button">' + esc(t('changeSaid')) + '</button></div></div>' +
-        '<div class="col"><b><label for="cleanText">' + esc(t('cleanedLabel')) + '</label></b><textarea id="cleanText"></textarea></div></div>' +
+        '<div class="col"><b><label for="cleanText">' + esc(t('cleanedLabel')) + '</label></b><textarea id="cleanText"></textarea></div></div>' + (tip ? '<div class="hint" style="margin-top:8px"><b>' + esc(t('tipLabel')) + '</b> ' + esc(tip) + '</div>' : '') +
         '<div class="hint" style="margin:10px 0">' + esc(t('cleanHint')) + '</div>' +
         '<div class="stack"><button class="btn primary" id="saveClean">' + esc(t('publishClean')) + '</button><button class="btn outline" id="saveOwn">' + esc(t('ownWords')) + '</button></div>';
       $('cleanText').value = out;
@@ -3089,6 +3091,35 @@
         var m = $('noteMsg'); m.hidden = false; m.className = 'msg bad'; m.textContent = navigator.onLine ? t('noteRefused') : t('noteFailed');
       }
     }
+  }
+  // The venue as a map on the Coaching screen: tap a field, see its
+  // games for the day, tap a game to write feedback on that crew.
+  async function coachMap(games, rowOfGame) {
+    var box = $('coachMap'); if (!box || !window.FieldMap || !S.coach.venue) return;
+    try {
+      await ensureMaps();
+      if (!mapLayoutFor(S.coach.venue)) { var extra = await fetch('fieldmaps.json?v=' + VERSION).then(function (r) { return r.json(); }); Object.keys(extra).forEach(function (k2) { if (!MAPS.all[k2]) MAPS.all[k2] = extra[k2]; }); }
+    } catch (e) {}
+    var hit = mapLayoutFor(S.coach.venue); box = $('coachMap');
+    if (!hit || !box) return;
+    box.innerHTML = '<div class="disp h2">' + esc(t('cmapTitle')) + '</div><div class="pad hint" style="padding-bottom:8px">' + esc(t('cmapHint')) + '</div><div class="pad"><div id="coachMapCanvas"></div></div><div id="coachMapSheet"></div>';
+    var sheet = function (id) {
+      S.coach.mapField = id;
+      var gs = games.filter(function (g) { return fm.match(g.field) === id; }).sort(function (a2, b2) { return new Date(a2.kickoff) - new Date(b2.kickoff); });
+      $('coachMapSheet').innerHTML = '<div class="pad" style="padding-top:10px"><b>' + esc(t('mapField').replace('{f}', id)) + '</b> <span class="hint">' + (gs.length ? gs.length + ' ' + esc(t('stGames')) : esc(t('mapNoGames'))) + '</span></div><div class="list" style="padding-top:0">' + gs.map(rowOfGame).join('') + '</div>';
+    };
+    var fm = FieldMap.render($('coachMapCanvas'), hit.layout, { onSelect: sheet });
+    fm.zoom(0.75);  // most of the park on a phone, with numbers still readable; it scrolls sideways for the rest
+    var st = {};
+    fm.ids.forEach(function (id) {
+      var gs = games.filter(function (g) { return fm.match(g.field) === id; }).sort(function (a2, b2) { return new Date(a2.kickoff) - new Date(b2.kickoff); });
+      if (!gs.length) return;
+      var live = gs.filter(function (g) { return gameState(g) === 'live'; })[0], next = gs.filter(function (g) { return gameState(g) !== 'done'; })[0];
+      st[id] = { state: live ? 'live' : next ? 'warn' : 'done', chip: clock((live || next || gs[gs.length - 1]).kickoff), sub: (live || next || gs[gs.length - 1]).age_group || '' };
+    });
+    fm.setStatus(st);
+    var keep = S.coach.mapField && fm.ids.indexOf(S.coach.mapField) >= 0 ? S.coach.mapField : null;
+    if (keep) { fm.select(keep); sheet(keep); }
   }
   // What a referee wrote back on a note (208). Read tolerantly: the
   // screen is whole without the table.
