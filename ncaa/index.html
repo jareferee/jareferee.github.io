@@ -8,6 +8,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>College Cup Crew</title>
+<script>
+// 2026-12-10: the hub opens straight on the crew board. No referee coach
+// is writing evaluations at the College Cup, so nobody needs the sign-in
+// screen first. It is still here for the owner: the board's footer link
+// opens index.html?coach, and a phone that is already signed in stays in.
+(function () {
+  try { if (localStorage.getItem('sb-ncaa-auth')) return; } catch (e) {}
+  if (/[?&]coach\b/.test(location.search) || location.hash.length > 1) return;
+  location.replace('crew.html');
+})();
+</script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="app.css?v=2026.12.06-a">
 <link rel="stylesheet" href="brand.css?v=2026.12.06-a">
