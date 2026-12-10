@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-09 (c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
+// 2026-12-09 (d: at the Showcase everyone, the owner included, gets the coach's screens only (owner link at the foot brings the rest back); private notes tile for the leadership; the park map redrawn to look like the venue's own; c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
 // (the Edge Function's own message, never a bare non-2xx) and a fresh
 // draft names the model that wrote it; e: Start an evaluation
 // button on Coaching, payment pills on My evaluations rows, the RefEval
@@ -19,7 +19,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.09-c';
+  var VERSION = '2026.12.09-d';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -2604,7 +2604,11 @@
     var pb = $('previewBar');
     if (S.me.previewing) { pb.style.display = 'flex'; $('previewText').textContent = t('previewing').replace('{name}', S.me.first_name + ' ' + S.me.last_name) + ' ' + t('previewNoWrite'); $('previewStop').textContent = t('previewStop'); $('previewStop').onclick = async function () { await sb.rpc('clear_preview'); location.hash = ''; start(); }; }
     else pb.style.display = 'none';
-    $('viewAsEntry').innerHTML = S.me.real_admin && !S.me.previewing ? '<div class="card" style="gap:8px;margin-top:8px"><div class="hint" style="font-weight:700">' + esc(t('viewAs')) + '</div><div class="hint">' + esc(t('viewAsHint')) + '</div><div class="go"><input id="viewAsQ" placeholder="' + esc(t('coachSearch')) + '" style="font:inherit;width:100%;padding:10px;border:1px solid var(--muted);border-radius:8px;background:var(--surface);color:var(--ink)"><button class="btn outline" id="viewAsGo">' + esc(t('go')) + '</button></div><div class="chips" id="viewAsPicks"></div><div class="msg" id="viewAsMsg" hidden></div></div>' : '';
+    $('viewAsEntry').innerHTML = S.me.real_admin && !S.me.previewing && (!C.lean || leanFull()) ? '<div class="card" style="gap:8px;margin-top:8px"><div class="hint" style="font-weight:700">' + esc(t('viewAs')) + '</div><div class="hint">' + esc(t('viewAsHint')) + '</div><div class="go"><input id="viewAsQ" placeholder="' + esc(t('coachSearch')) + '" style="font:inherit;width:100%;padding:10px;border:1px solid var(--muted);border-radius:8px;background:var(--surface);color:var(--ink)"><button class="btn outline" id="viewAsGo">' + esc(t('go')) + '</button></div><div class="chips" id="viewAsPicks"></div><div class="msg" id="viewAsMsg" hidden></div></div>' : '';
+    if (C.lean && S.me.real_admin && !S.me.previewing) {
+      $('viewAsEntry').insertAdjacentHTML('beforeend', '<div class="credit" style="padding-top:10px"><a href="#" id="leanTools">' + esc(t(leanFull() ? 'leanToolsOff' : 'leanToolsOn')) + '</a></div>');
+      $('leanTools').onclick = function (e) { e.preventDefault(); try { localStorage.setItem(C.org + '-all-tools', leanFull() ? '0' : '1'); } catch (e2) {} location.reload(); };
+    }
     var vq = $('viewAsQ');
     if (vq) {
       var vt = null;
@@ -2626,6 +2630,10 @@
       vq.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(vt); runViewAs(); } };
       $('viewAsGo').onclick = runViewAs;
     }
+    if (C.lean && !leanFull()) {
+      $('evalsEntry').innerHTML = iCan('private_notes') ? '<a class="rowbtn" href="#coach" id="privEntry" style="margin-top:8px"><span><span class="t">' + esc(t('privEntry')) + '</span><br><span class="s">' + esc(t('privEntryHint')) + '</span></span></a>' : '';
+      var pe = $('privEntry'); if (pe) pe.onclick = function () { FOLD['coach-priv'] = true; };
+    } else
     $('evalsEntry').innerHTML = iCan('evaluations') ? '<a class="rowbtn" href="#coach" style="margin-top:8px"><span><span class="t">' + esc(t('myEvalsTitle')) + '</span>' + (S.myEvalsOpenN ? ' <span class="pillbadge">' + (S.myEvalsOpenN > 99 ? '99+' : S.myEvalsOpenN) + '</span>' : '') + '<br><span class="s">' + esc(t('evalsEntryHint')) + '</span></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>' : '';
     $('eodEntry').innerHTML = (canEod() && !C.championship) ? '<a class="rowbtn" href="#eod" style="margin-top:8px"><span><span class="t">' + esc(t('eodEntry')) + '</span>' + pillBadge('pay') + '<br><span class="s">' + esc(t('eodEntryHint')) + '</span></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>' : '';
     $('setupEntry').innerHTML = iCan('setup') ? '<a class="rowbtn" href="#setup" style="margin-top:8px"><span><span class="t">' + esc(t('setupEntry')) + '</span><br><span class="s">' + esc(t('setupEntryHint')) + '</span></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>' : '';
@@ -2706,7 +2714,15 @@
   }
 
   // ── Coaching ─────────────────────────────────────────────────────
-  function iCan(section) { return !!(S.me && (S.me.unlocks || []).indexOf(section) >= 0); }
+  // At the Showcase every screen is the referee coach's. Whatever else a
+  // person holds (the owner holds everything) stays out of sight unless
+  // the owner turns All tools on from the foot of Your day.
+  var LEAN_OK = ['hub', 'coaching', 'evaluations', 'private_notes'];
+  function leanFull() { try { return !!(S.me && S.me.real_admin && localStorage.getItem(C.org + '-all-tools') === '1'); } catch (e) { return false; } }
+  function iCan(section) {
+    if (C.lean && LEAN_OK.indexOf(section) < 0 && !leanFull()) return false;
+    return !!(S.me && (S.me.unlocks || []).indexOf(section) >= 0);
+  }
   var AREAS = ['laws', 'reading', 'fitness', 'presence'];
   // The day the Coaching screen shows. Today unless the coach picked another
   // game day (a tournament on Saturday, looked at on Monday).
@@ -2950,7 +2966,7 @@
     var played = games.filter(function (g) { return gameState(g) === 'done'; }), ahead = games.filter(function (g) { return gameState(g) !== 'done'; });
     var privHtml = C.lean && iCan('private_notes') ? fold('coach-priv', t('privList'), (S.coach.priv || []).length, (S.coach.priv || []).length ? (S.coach.priv || []).map(function (p) {
       return '<div class="note"><div class="who">' + esc(p.author_name || '') + (p.about_name ? ' ' + esc(t('privAbout')) + ' ' + esc(p.about_name) : '') + '</div><div class="hint">' + esc(dayLong(String(p.created_at).slice(0, 10))) + ', ' + esc(clock(p.created_at)) + (p.context ? '. ' + esc(p.context) : '') + '</div><div class="text" style="white-space:pre-wrap">' + esc(p.body || '') + '</div></div>';
-    }).join('') : '<div class="hint">' + esc(t('privNone')) + '</div>', false) : '';
+    }).join('') : '<div class="hint">' + esc(t('privNone')) + '</div>', true) : '';
     $('coachGames').innerHTML = privHtml + (C.lean ? '<div id="coachMap"></div>' : '') + (games.length ? '<div class="pad hint" style="padding-top:12px">' + esc(t('redMeans')) + ((S.coach.mine || []).length ? ' ' + esc(t('goldMeans')) : '') + '</div>' : '') +
       '<div class="list">' + ahead.map(rowOfGame).join('') + '</div>' +
       (played.length ? fold('coach-played', t('playedGames'), played.length, '<div class="list" style="padding-top:0">' + played.map(rowOfGame).join('') + '</div>', !ahead.length) : '');
@@ -3092,6 +3108,65 @@
       }
     }
   }
+  // A venue drawn the way its own printed map looks: roads, parking,
+  // the pond, big numbered fields. Returns the same handle FieldMap does
+  // (ids, match, select, setStatus) so the caller does not care which drew it.
+  function parkMap(container, layout, opts) {
+    var A = layout.art || {}, vb = layout.viewBox, NS = 'http://www.w3.org/2000/svg', h = '';
+    var pt = function (p) { return p[0] + ',' + p[1]; };
+    h += '<rect x="0" y="0" width="' + vb[2] + '" height="' + vb[3] + '" fill="#f7f7f4"></rect>';
+    if (A.highway) {
+      h += '<line x1="' + A.highway[0][0] + '" y1="' + A.highway[0][1] + '" x2="' + A.highway[1][0] + '" y2="' + A.highway[1][1] + '" stroke="#26262c" stroke-width="30" stroke-linecap="butt"></line>' +
+           '<line x1="' + A.highway[0][0] + '" y1="' + A.highway[0][1] + '" x2="' + A.highway[1][0] + '" y2="' + A.highway[1][1] + '" stroke="#f2c230" stroke-width="3" stroke-dasharray="16 12"></line>';
+    }
+    (A.roads || []).forEach(function (d) { h += '<path d="' + d + '" fill="none" stroke="#3a3a44" stroke-width="15" stroke-linejoin="round" stroke-linecap="round"></path>'; });
+    var badge = function (t2, cx, cy) { return '<rect x="' + (cx - 22) + '" y="' + (cy - 15) + '" width="44" height="30" rx="4" fill="#1f3f9e"></rect><text x="' + cx + '" y="' + (cy + 7) + '" text-anchor="middle" font-size="19" font-weight="800" fill="#fff" font-family="Inter,system-ui,sans-serif">' + esc(t2) + '</text>'; };
+    (A.lots || []).forEach(function (l) { h += '<rect x="' + l.x + '" y="' + l.y + '" width="' + l.w + '" height="' + l.h + '" fill="#7b7b88"></rect>' + badge(l.t, l.x + l.w / 2, l.y + l.h / 2); });
+    (A.polys || []).forEach(function (p) { h += '<polygon points="' + p.pts.map(pt).join(' ') + '" fill="#7b7b88"></polygon>' + badge(p.t, p.lx, p.ly); });
+    (A.water || []).forEach(function (w) { h += '<ellipse cx="' + w.cx + '" cy="' + w.cy + '" rx="' + w.rx + '" ry="' + w.ry + '" fill="#3f8fd6"></ellipse>'; });
+    (A.buildings || []).forEach(function (b) { h += '<rect x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" fill="' + b.c + '"></rect><text x="' + (b.x + b.w / 2) + '" y="' + (b.y - 5) + '" text-anchor="middle" font-size="13" font-weight="600" fill="#22222a" font-family="Inter,system-ui,sans-serif">' + esc(b.t) + '</text>'; });
+    (A.texts || []).forEach(function (x) { h += '<text x="' + x.x + '" y="' + x.y + '" text-anchor="middle" font-size="' + x.s + '" font-weight="' + (x.b ? 800 : 600) + '" fill="#22222a" font-family="Inter,system-ui,sans-serif"' + (x.r ? ' transform="rotate(' + x.r + ' ' + x.x + ' ' + x.y + ')"' : '') + '>' + esc(x.t) + '</text>'; });
+    if (A.title) h += '<text x="' + A.title.x + '" y="' + A.title.y + '" text-anchor="middle" font-size="' + A.title.s + '" font-weight="900" fill="#17171c" font-family="Barlow Condensed,Impact,system-ui,sans-serif" letter-spacing="1">' + esc(A.title.t) + '</text>';
+    layout.fields.forEach(function (f) {
+      var tall = f.h > f.w, cx = f.x + f.w / 2, cy = f.y + f.h / 2, r = Math.min(f.w, f.h) * 0.2;
+      var stripes = ''; for (var i = 0; i < 6; i++) { if (i % 2) stripes += tall ? '<rect x="' + f.x + '" y="' + (f.y + f.h * i / 6) + '" width="' + f.w + '" height="' + (f.h / 6) + '" fill="#2f7a35"></rect>' : '<rect x="' + (f.x + f.w * i / 6) + '" y="' + f.y + '" width="' + (f.w / 6) + '" height="' + f.h + '" fill="#2f7a35"></rect>'; }
+      h += '<g class="pk-field" data-id="' + esc(f.id) + '" tabindex="0" role="button" aria-label="' + esc(t('mapField').replace('{f}', f.id)) + '" style="cursor:pointer">' +
+        '<rect class="pk-ring" x="' + (f.x - 6) + '" y="' + (f.y - 6) + '" width="' + (f.w + 12) + '" height="' + (f.h + 12) + '" rx="5" fill="none" stroke="none" stroke-width="5"></rect>' +
+        '<rect x="' + f.x + '" y="' + f.y + '" width="' + f.w + '" height="' + f.h + '" fill="#256b2c"></rect>' + stripes +
+        '<rect x="' + (f.x + 3) + '" y="' + (f.y + 3) + '" width="' + (f.w - 6) + '" height="' + (f.h - 6) + '" fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="1.5"></rect>' +
+        (tall ? '<line x1="' + (f.x + 3) + '" y1="' + cy + '" x2="' + (f.x + f.w - 3) + '" y2="' + cy + '"' : '<line x1="' + cx + '" y1="' + (f.y + 3) + '" x2="' + cx + '" y2="' + (f.y + f.h - 3) + '"') + ' stroke="#ffffff" stroke-opacity=".75" stroke-width="1.5"></line>' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#ffffff" stroke-opacity=".6" stroke-width="1.5"></circle>' +
+        '<text class="pk-num" x="' + cx + '" y="' + (cy + 13) + '" text-anchor="middle" font-size="38" font-weight="900" fill="#ffffff" stroke="#0d3a12" stroke-width="1.2" paint-order="stroke" font-family="Barlow Condensed,Impact,system-ui,sans-serif">' + esc(f.id) + '</text>' +
+        '<g class="pk-chip"></g></g>';
+    });
+    container.innerHTML = '<div class="pk-wrap"><svg xmlns="' + NS + '" viewBox="' + vb.join(' ') + '" role="group" aria-label="' + esc(layout.name || '') + '" style="display:block;width:100%;height:auto">' + h + '</svg></div>';
+    var gs = {}, sel = null;
+    container.querySelectorAll('.pk-field').forEach(function (g) {
+      var id = g.getAttribute('data-id'); gs[id] = g;
+      var go = function () { api.select(id); if (opts && opts.onSelect) opts.onSelect(id); };
+      g.addEventListener('click', go);
+      g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    });
+    var st = {};
+    var paint = function (id) {
+      var g = gs[id], s2 = st[id], ring = g.querySelector('.pk-ring'), chip = g.querySelector('.pk-chip'), f = layout.fields.filter(function (x) { return x.id === id; })[0];
+      ring.setAttribute('stroke', sel === id ? '#f2a900' : s2 ? (s2.state === 'live' ? '#e02424' : s2.state === 'done' ? '#8a8a96' : '#f2c230') : 'none');
+      ring.setAttribute('stroke-width', sel === id ? 8 : 5);
+      chip.innerHTML = '';
+      if (s2 && s2.chip) {
+        var w = Math.max(64, s2.chip.length * 9 + 14), cx = f.x + f.w / 2, y = f.y + f.h - 4;
+        chip.innerHTML = '<rect x="' + (cx - w / 2) + '" y="' + (y - 9) + '" width="' + w + '" height="20" rx="10" fill="' + (s2.state === 'live' ? '#e02424' : s2.state === 'done' ? '#55555f' : '#17171c') + '"></rect><text x="' + cx + '" y="' + (y + 6) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" font-family="Inter,system-ui,sans-serif">' + esc(s2.chip) + '</text>';
+      }
+    };
+    var api = {
+      ids: layout.fields.map(function (f) { return f.id; }),
+      match: function (name) { var m = String(name || '').match(/(\d+)\s*[A-Da-d]?\s*$/) || String(name || '').match(/(\d+)/); return m && gs[m[1]] ? m[1] : null; },
+      select: function (id) { var was = sel; sel = id; if (was && gs[was]) paint(was); if (gs[id]) paint(id); },
+      setStatus: function (m) { st = m || {}; api.ids.forEach(paint); },
+      zoom: function () {}
+    };
+    return api;
+  }
   // The venue as a map on the Coaching screen: tap a field, see its
   // games for the day, tap a game to write feedback on that crew.
   async function coachMap(games, rowOfGame) {
@@ -3106,10 +3181,9 @@
     var sheet = function (id) {
       S.coach.mapField = id;
       var gs = games.filter(function (g) { return fm.match(g.field) === id; }).sort(function (a2, b2) { return new Date(a2.kickoff) - new Date(b2.kickoff); });
-      $('coachMapSheet').innerHTML = '<div class="pad" style="padding-top:10px"><b>' + esc(t('mapField').replace('{f}', id)) + '</b> <span class="hint">' + (gs.length ? gs.length + ' ' + esc(t('stGames')) : esc(t('mapNoGames'))) + '</span></div><div class="list" style="padding-top:0">' + gs.map(rowOfGame).join('') + '</div>';
+      $('coachMapSheet').innerHTML = '<div class="pad" style="padding-top:10px"><b>' + esc(t('mapField').replace('{f}', id)) + '</b> <span class="hint">' + (gs.length ? gs.length + ' ' + esc(t(gs.length === 1 ? 'cmapGame' : 'cmapGames')) : esc(t('mapNoGames'))) + '</span></div><div class="list" style="padding-top:0">' + gs.map(rowOfGame).join('') + '</div>';
     };
-    var fm = FieldMap.render($('coachMapCanvas'), hit.layout, { onSelect: sheet });
-    fm.zoom(0.75);  // most of the park on a phone, with numbers still readable; it scrolls sideways for the rest
+    var fm = hit.layout.style === 'park' ? parkMap($('coachMapCanvas'), hit.layout, { onSelect: sheet }) : FieldMap.render($('coachMapCanvas'), hit.layout, { onSelect: sheet });
     var st = {};
     fm.ids.forEach(function (id) {
       var gs = games.filter(function (g) { return fm.match(g.field) === id; }).sort(function (a2, b2) { return new Date(a2.kickoff) - new Date(b2.kickoff); });

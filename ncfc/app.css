@@ -187,6 +187,9 @@ textarea { font: inherit; width: 100%; min-height: 140px; padding: 12px; border:
 .side.said textarea { min-height: 220px; font-size: 15px; }
 @media (max-width: 560px) { .side.said { grid-template-columns: 1fr; } }
 .stack { display: grid; gap: 8px; }
+/* The park map: a light printed-map card in either theme. */
+.pk-wrap { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #f7f7f4; }
+.pk-field:focus-visible .pk-ring { stroke: #f2a900; }
 .reply-line { font-size: 14px; line-height: 1.4; border-left: 3px solid var(--gold); padding-left: 8px; margin: 2px 0 10px; }
 .reply-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; white-space: normal; }
 .reply-box label { font-weight: 700; font-size: 14px; }
