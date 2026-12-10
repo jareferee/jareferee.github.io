@@ -197,6 +197,10 @@ textarea { font: inherit; width: 100%; min-height: 140px; padding: 12px; border:
 .fbcoach-h { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 2px solid var(--gold); }
 .fbcoach-h b { font-size: 17px; }
 .fbcoach-h span { font-size: 13px; color: var(--muted); }
+.fbprior { padding-top: 12px; }
+.fbprior .fbcoach-h { border-bottom-width: 1px; padding-bottom: 6px; }
+.fbprior .fbcoach-h b { font-size: 15px; }
+.fbprior .reply-line { margin: 8px 0 0; }
 .fbitem { padding: 10px 0; }
 .fbitem + .fbitem { border-top: 1px solid var(--line); }
 .fbitem-h { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--muted); padding-bottom: 4px; }

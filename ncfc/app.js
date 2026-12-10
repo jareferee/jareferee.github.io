@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-09 (f: a Showcase referee reads feedback by game, one card per coach with everything that coach wrote, one comment back per coach; e: at the Showcase a crew row has one thing to tap, the row; the Colorado referee card and its badges are not offered; d: at the Showcase everyone, the owner included, gets the coach's screens only (owner link at the foot brings the rest back); private notes tile for the leadership; the park map redrawn to look like the venue's own; c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
+// 2026-12-09 (g: what other coaches already said is compiled the same way, one block per coach; f: a Showcase referee reads feedback by game, one card per coach with everything that coach wrote, one comment back per coach; e: at the Showcase a crew row has one thing to tap, the row; the Colorado referee card and its badges are not offered; d: at the Showcase everyone, the owner included, gets the coach's screens only (owner link at the foot brings the rest back); private notes tile for the leadership; the park map redrawn to look like the venue's own; c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
 // (the Edge Function's own message, never a bare non-2xx) and a fresh
 // draft names the model that wrote it; e: Start an evaluation
 // button on Coaching, payment pills on My evaluations rows, the RefEval
@@ -19,7 +19,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.09-f';
+  var VERSION = '2026.12.09-g';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -2818,7 +2818,7 @@
     var list = Object.keys(names);
     var r2 = await Promise.all([
       mine.length ? sb.from('note_reads').select('observation_id,read_at').in('observation_id', mine) : Promise.resolve({ data: [] }),
-      list.length ? sb.from('observations').select('id,ref_name,date,observer,rater_role,final_note,cleaned_note,area').in('ref_name', list).in('cleanup_status', ['approved', 'edited']).order('date', { ascending: false }).limit(500) : Promise.resolve({ data: [] })
+      list.length ? sb.from('observations').select('id,ref_name,date,observer,rater_role,final_note,cleaned_note,area,created_at').in('ref_name', list).in('cleanup_status', ['approved', 'edited']).order('date', { ascending: false }).limit(500) : Promise.resolve({ data: [] })
     ]);
     S.coach.reads = {}; (r2[0].data || []).forEach(function (x) { S.coach.reads[String(x.observation_id)] = x.read_at; });
     S.coach.seen = {}; (r2[1].data || []).forEach(function (o) { var k = key(o.ref_name); (S.coach.seen[k] = S.coach.seen[k] || []).push(o); });
@@ -3215,6 +3215,20 @@
   function priorNotesHtml(name) {
     var arr = ((S.coach.seen || {})[key(name)] || []).slice(0, C.lean ? 6 : 3);
     if (!arr.length) return '<div class="note"><div class="text hint" style="color:var(--red)">' + esc(t('notSeenLong')) + '</div></div>';
+    if (C.lean) {
+      // One block per coach, everything that coach has written to this
+      // official, oldest first, with the referee's answer under it.
+      var all = ((S.coach.seen || {})[key(name)] || []).slice(), coaches = [], ci = {}, crewPre = [L.en.wholeCrewPrefix, L.es.wholeCrewPrefix];
+      all.sort(function (x, y) { return String(x.created_at || x.date || '').localeCompare(String(y.created_at || y.date || '')); });
+      all.forEach(function (o) { var ck = key(o.observer || ''), Cc = ci[ck]; if (!Cc) { Cc = ci[ck] = { o: o, notes: [] }; coaches.push(Cc); } Cc.notes.push(o); });
+      return '<div class="note fbcoach"><div class="who" style="padding-bottom:6px">' + esc(t('alreadySaid').replace('{n}', all.length)) + '</div>' + coaches.map(function (Cc) {
+        return '<div class="fbprior"><div class="fbcoach-h"><b>' + esc(Cc.o.observer || '') + '</b>' + (Cc.o.rater_role ? '<span>' + esc(Cc.o.rater_role) + '</span>' : '') + '</div>' + Cc.notes.map(function (o) {
+          var body = String(o.final_note || o.cleaned_note || o.public_notes || '').trim(), crew = false;
+          crewPre.forEach(function (p) { if (p && body.indexOf(p) === 0) { crew = true; body = body.slice(p.length).trim(); } });
+          return '<div class="fbitem"><div class="fbitem-h"><span>' + esc(dayLong(o.date)) + (o.created_at ? ', ' + esc(clock(o.created_at)) : '') + '</span>' + (crew ? '<span class="pill">' + esc(t('wholeCrew')) + '</span>' : '') + '</div><div class="fbtext" style="font-size:15px">' + esc(body) + '</div>' + replyLine(o.id) + '</div>';
+        }).join('') + '</div>';
+      }).join('') + '</div>';
+    }
     return '<div class="note"><div class="who">' + esc(t('alreadySaid').replace('{n}', ((S.coach.seen || {})[key(name)] || []).length)) + '</div>' + arr.map(function (o) {
       return '<div class="text" style="font-size:15px"><span class="hint">' + esc(dayLong(o.date)) + ', ' + esc(o.observer || '') + (o.rater_role ? ', ' + esc(o.rater_role) : '') + ':</span> ' + esc(o.final_note || o.cleaned_note || o.public_notes || '') + '</div>' + replyLine(o.id);
     }).join('') + '</div>';
@@ -4999,7 +5013,7 @@
   // ── A referee's card: from any name, anywhere ────────────────────
   function canSeeRef() { return iCan('coaching') || iCan('review') || iCan('command_center'); }
   function refLink(name) {
-    if (!name || !canSeeRef() || /^(tbd|open|none)$/i.test(name)) return esc(name || '');
+    if (!name || !canSeeRef() || (C.lean && !leanFull()) || /^(tbd|open|none)$/i.test(name)) return esc(name || '');   // no referee card at the Showcase
     return '<a class="refname" href="#ref/' + encodeURIComponent(name) + '">' + esc(name) + '</a>';
   }
   // Every future game a name is on, across every assigning group.
