@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-09 (e: at the Showcase a crew row has one thing to tap, the row; the Colorado referee card and its badges are not offered; d: at the Showcase everyone, the owner included, gets the coach's screens only (owner link at the foot brings the rest back); private notes tile for the leadership; the park map redrawn to look like the venue's own; c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
+// 2026-12-09 (f: a Showcase referee reads feedback by game, one card per coach with everything that coach wrote, one comment back per coach; e: at the Showcase a crew row has one thing to tap, the row; the Colorado referee card and its badges are not offered; d: at the Showcase everyone, the owner included, gets the coach's screens only (owner link at the foot brings the rest back); private notes tile for the leadership; the park map redrawn to look like the venue's own; c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
 // (the Edge Function's own message, never a bare non-2xx) and a fresh
 // draft names the model that wrote it; e: Start an evaluation
 // button on Coaching, payment pills on My evaluations rows, the RefEval
@@ -19,7 +19,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.09-e';
+  var VERSION = '2026.12.09-f';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -439,7 +439,7 @@
         .eq('date', today).not('status', 'in', '(C,X,canceled_no_pay)').or(mineOr()).order('kickoff'); }),
       sb.from('events').select('id,name,game_prefix,venues,blurb,tools,rules_url'),
       sb.from('checkins').select('game_id,created_at,ref_name').eq('date', today),
-      sb.from('observations').select('id,date,ref_name,observer,rater_role,final_note,cleaned_note,public_notes,cleanup_status,area,game_id,field')
+      sb.from('observations').select('id,date,ref_name,observer,rater_role,final_note,cleaned_note,public_notes,cleanup_status,area,game_id,field,created_at')
         .or((S.me.nameKeys || []).map(function (k) { return 'ref_name.ilike.' + k.replace(/[,()]/g, ' ').trim(); }).join(',') || 'ref_name.ilike.' + ((S.me.first_name || '') + ' ' + (S.me.last_name || '')).trim())
         .order('date', { ascending: false }).limit(50),
       sb.from('announcements').select('title,body,severity,created_at,venue,event_id,start_date,end_date').eq('active', true).lte('start_date', today).gte('end_date', today).order('created_at', { ascending: false }).limit(5),
@@ -5607,8 +5607,43 @@
       return '<div class="reply-box"><label for="rp-' + n.id + '">' + esc(t('replyLabel')) + '</label><textarea id="rp-' + n.id + '" maxlength="1500" placeholder="' + esc(t('replyHint')) + '">' + esc(rp && rp.text || '') + '</textarea>' +
         '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn outline small" type="button" data-reply="' + n.id + '">' + esc(t('replySend')) + '</button><span class="hint" id="rpm-' + n.id + '">' + (rp && rp.text ? esc(t('replySent')) : '') + '</span></div></div>';
     };
+    // Showcase: several coaches write to one referee, and one coach may
+    // write more than once on a game. Read by game; inside a game, one card
+    // per coach holding everything that coach wrote, oldest first, and one
+    // place to write back to that coach.
+    var byGame = function (list) {
+      var games = [], gi = {};
+      list.forEach(function (n) {
+        if (n.cleanup_status && ['approved', 'edited'].indexOf(n.cleanup_status) < 0) return;
+        var gk = n.game_id ? 'g' + n.game_id : (n.date || '') + '|' + (n.field || '');
+        var G = gi[gk]; if (!G) { G = gi[gk] = { n: n, coaches: [], ci: {} }; games.push(G); }
+        var ck = key(n.observer || ''), Cc = G.ci[ck]; if (!Cc) { Cc = G.ci[ck] = { n: n, notes: [] }; G.coaches.push(Cc); }
+        Cc.notes.push(n);
+      });
+      var crewPre = [L.en.wholeCrewPrefix, L.es.wholeCrewPrefix];
+      return games.map(function (G) {
+        var g = S.games.filter(function (x) { return G.n.game_id && String(x.game_id) === String(G.n.game_id); })[0];
+        var head = [G.n.date ? dayLong(G.n.date) : '', G.n.field || (g && g.field) || '', g ? (g.home || '') + ' v ' + (g.away || '') : ''].filter(Boolean).join(' · ');
+        return '<div class="fbgame"><div class="fbgame-h">' + esc(head) + '</div>' + G.coaches.map(function (Cc) {
+          var notes = Cc.notes.slice().sort(function (x, y) { return String(x.created_at || '').localeCompare(String(y.created_at || '')) || (x.id - y.id); });
+          var last = notes[notes.length - 1], rp = null;
+          notes.forEach(function (x) { var r0 = (S.replies || {})[String(x.id)]; if (r0 && r0.text) rp = { id: x.id, text: r0.text }; });
+          var rid = rp ? rp.id : last.id;
+          return '<div class="note fbcoach"><div class="fbcoach-h"><b>' + esc(Cc.n.observer || '') + '</b>' + (Cc.n.rater_role ? '<span>' + esc(Cc.n.rater_role) + '</span>' : '') + '</div>' +
+            notes.map(function (x, i) {
+              var body = String(x.final_note || x.cleaned_note || x.public_notes || '').trim(), crew = false;
+              crewPre.forEach(function (p) { if (p && body.indexOf(p) === 0) { crew = true; body = body.slice(p.length).trim(); } });
+              return '<div class="fbitem">' + ((notes.length > 1 || crew) ? '<div class="fbitem-h">' + (notes.length > 1 ? '<span>' + (i + 1) + ' ' + esc(t('fbOf')) + ' ' + notes.length + (x.created_at ? ', ' + esc(clock(x.created_at)) : '') + '</span>' : '') + (crew ? '<span class="pill">' + esc(t('wholeCrew')) + '</span>' : '') + '</div>' : '') +
+                '<div class="fbtext">' + esc(body || t('noteNoText')) + '</div></div>';
+            }).join('') +
+            (rid ? '<div class="reply-box"><label for="rp-' + rid + '">' + esc(t('replyLabel')) + '</label><textarea id="rp-' + rid + '" maxlength="1500" placeholder="' + esc(t('replyHint')) + '">' + esc(rp ? rp.text : '') + '</textarea>' +
+              '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn outline small" type="button" data-reply="' + rid + '">' + esc(t('replySend')) + '</button><span class="hint" id="rpm-' + rid + '">' + (rp ? esc(t('replySent')) : '') + '</span></div></div>' : '') + '</div>';
+        }).join('') + '</div>';
+      }).join('');
+    };
     var recent = S.notes.filter(function (n) { return !n.date || n.date >= cut; }), older = S.notes.filter(function (n) { return n.date && n.date < cut; });
-    $('notesList').innerHTML = S.notes.length ? recent.map(noteCard).join('') + (older.length ? fold('notes-older', t('olderNotes'), older.length, older.map(noteCard).join(''), !recent.length) : '') : '<div class="note"><div class="text hint">' + esc(t('noNotes')) + '</div></div>';
+    if (C.lean) $('notesList').innerHTML = S.notes.length ? byGame(S.notes) : '<div class="note"><div class="text hint">' + esc(t('noNotes')) + '</div></div>';
+    else $('notesList').innerHTML = S.notes.length ? recent.map(noteCard).join('') + (older.length ? fold('notes-older', t('olderNotes'), older.length, older.map(noteCard).join(''), !recent.length) : '') : '<div class="note"><div class="text hint">' + esc(t('noNotes')) + '</div></div>';
     $('notesList').querySelectorAll('[data-reply]').forEach(function (b) {
       b.onclick = async function () {
         var id = b.getAttribute('data-reply'), txt = ($('rp-' + id).value || '').trim(), m = $('rpm-' + id);

@@ -190,6 +190,17 @@ textarea { font: inherit; width: 100%; min-height: 140px; padding: 12px; border:
 /* The park map: a light printed-map card in either theme. */
 .pk-wrap { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #f7f7f4; }
 .pk-field:focus-visible .pk-ring { stroke: #f2a900; }
+/* Showcase feedback as the referee reads it: by game, one card per coach. */
+.fbgame { margin-bottom: 18px; }
+.fbgame-h { font-weight: 800; font-size: 15px; padding: 2px 20px 8px; }
+.fbcoach { padding: 14px 16px; margin-bottom: 10px; }
+.fbcoach-h { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 2px solid var(--gold); }
+.fbcoach-h b { font-size: 17px; }
+.fbcoach-h span { font-size: 13px; color: var(--muted); }
+.fbitem { padding: 10px 0; }
+.fbitem + .fbitem { border-top: 1px solid var(--line); }
+.fbitem-h { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+.fbtext { white-space: pre-wrap; font-size: 16px; line-height: 1.5; }
 .reply-line { font-size: 14px; line-height: 1.4; border-left: 3px solid var(--gold); padding-left: 8px; margin: 2px 0 10px; }
 .reply-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; white-space: normal; }
 .reply-box label { font-weight: 700; font-size: 14px; }

@@ -1,4 +1,4 @@
-// lang.js · every word the Hub shows, in English and Spanish. · 2026-11-27
+// lang.js · every word the Hub shows, in English and Spanish. · 2026-12-09
 // The code never contains a sentence; it asks for one by key.
 window.LANG = {
   en: {
@@ -519,6 +519,7 @@ window.LANG = {
     publishClean: 'PUBLISH TO THE REFEREE',
     cleanFail: 'The cleanup is not available right now. You can still publish your own words.',
     cleanGarbled: 'The cleanup could not make sense of that. Fix the words above and try again, or publish your own words.',
+    fbOf: 'of',
     replyLabel: 'Your comment to the coach',
     replyHint: 'What you saw, what you would do differently, or a question. The coaches read it before they write to you again.',
     replySend: 'Send to the coach',
@@ -1947,6 +1948,7 @@ window.LANG = {
     publishClean: 'PUBLICAR AL ÁRBITRO',
     cleanFail: 'La limpieza no está disponible ahora. Aún puedes publicar tus propias palabras.',
     cleanGarbled: 'La limpieza no pudo entender eso. Corrige las palabras de arriba e inténtalo otra vez, o publica tus propias palabras.',
+    fbOf: 'de',
     replyLabel: 'Tu comentario para el instructor',
     replyHint: 'Lo que viste, lo que harías distinto o una pregunta. Los instructores lo leen antes de volver a escribirte.',
     replySend: 'Enviar al instructor',
