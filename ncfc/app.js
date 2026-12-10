@@ -1,4 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
+// 2026-12-10 (c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
 // 2026-12-10 (b: View as shows that person's welcome note and their Showcase screens, not the owner's; a: walk-through polish: home tile wording fits, "Seen 3 times, last Thursday")
 // 2026-12-09 (g: what other coaches already said is compiled the same way, one block per coach; f: a Showcase referee reads feedback by game, one card per coach with everything that coach wrote, one comment back per coach; e: at the Showcase a crew row has one thing to tap, the row; the Colorado referee card and its badges are not offered; d: at the Showcase everyone, the owner included, gets the coach's screens only (owner link at the foot brings the rest back); private notes tile for the leadership; the park map redrawn to look like the venue's own; c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
 // (the Edge Function's own message, never a bare non-2xx) and a fresh
@@ -20,7 +21,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.10-b';
+  var VERSION = '2026.12.10-c';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -1012,7 +1013,9 @@
       '<div id="mapCanvas"></div>' +
       '<div class="fm-tools"><div class="legend"><span><i style="border-color:var(--gold)"></i>' + esc(t('mapLegWarn')) + '</span><span><i style="border-color:var(--red)"></i>' + esc(t('mapLegAlert')) + '</span><span><i style="border-color:var(--red);border-style:dashed"></i>' + esc(t('mapLegOpen')) + '</span><span><i style="border-color:#fff;background:#2E7A40"></i>' + esc(t('mapLegLive')) + '</span><span><i style="border-color:#9DB89F;background:#9DB89F"></i>' + esc(t('mapLegDone')) + '</span></div></div>';
     var games = mapGames(venue);
-    var fm = FieldMap.render($('mapCanvas'), hit.layout, { onSelect: function (id) { MAPS.field = id; mapSheet(fm, id, games); }, onHQ: function (h) { sheet.innerHTML = '<div class="card"><b>' + esc(h.label.replace(/\bREF HQ\b/i, 'Referee HQ').replace(/\bREFEREE HQ\b/, 'Referee HQ')) + '</b><div class="hint">' + esc(t('mapHqHint')) + '</div></div>'; } });
+    var park = hit.layout.style === 'park';
+    if (park) { ['mapZin', 'mapZout'].forEach(function (z) { $(z).style.display = 'none'; }); var lg = body.querySelector('.legend'); if (lg) lg.style.display = 'none'; }
+    var fm = park ? parkMap($('mapCanvas'), hit.layout, { onSelect: function (id) { MAPS.field = id; mapSheet(fm, id, games); } }) : FieldMap.render($('mapCanvas'), hit.layout, { onSelect: function (id) { MAPS.field = id; mapSheet(fm, id, games); }, onHQ: function (h) { sheet.innerHTML = '<div class="card"><b>' + esc(h.label.replace(/\bREF HQ\b/i, 'Referee HQ').replace(/\bREFEREE HQ\b/, 'Referee HQ')) + '</b><div class="hint">' + esc(t('mapHqHint')) + '</div></div>'; } });
     MAPS.fm = fm;
     fm.setStatus(mapStatus(fm, games));
     var sel = MAPS.field ? fm.match(MAPS.field) : null;
@@ -3143,7 +3146,7 @@
         '<g class="pk-chip"></g></g>';
     });
     container.innerHTML = '<div class="pk-wrap"><svg xmlns="' + NS + '" viewBox="' + vb.join(' ') + '" role="group" aria-label="' + esc(layout.name || '') + '" style="display:block;width:100%;height:auto">' + h + '</svg></div>';
-    var gs = {}, sel = null;
+    var gs = {}, sel = null, hi = {};
     container.querySelectorAll('.pk-field').forEach(function (g) {
       var id = g.getAttribute('data-id'); gs[id] = g;
       var go = function () { api.select(id); if (opts && opts.onSelect) opts.onSelect(id); };
@@ -3153,8 +3156,8 @@
     var st = {};
     var paint = function (id) {
       var g = gs[id], s2 = st[id], ring = g.querySelector('.pk-ring'), chip = g.querySelector('.pk-chip'), f = layout.fields.filter(function (x) { return x.id === id; })[0];
-      ring.setAttribute('stroke', sel === id ? '#f2a900' : s2 ? (s2.state === 'live' ? '#e02424' : s2.state === 'done' ? '#8a8a96' : '#f2c230') : 'none');
-      ring.setAttribute('stroke-width', sel === id ? 8 : 5);
+      ring.setAttribute('stroke', sel === id ? '#f2a900' : hi[id] ? '#1f6fe0' : s2 ? (s2.state === 'live' ? '#e02424' : s2.state === 'done' ? '#8a8a96' : '#f2c230') : 'none');
+      ring.setAttribute('stroke-width', sel === id || hi[id] ? 8 : 5);
       chip.innerHTML = '';
       if (s2 && s2.chip) {
         var w = Math.max(64, s2.chip.length * 9 + 14), cx = f.x + f.w / 2, y = f.y + f.h - 4;
@@ -3166,6 +3169,8 @@
       match: function (name) { var m = String(name || '').match(/(\d+)\s*[A-Da-d]?\s*$/) || String(name || '').match(/(\d+)/); return m && gs[m[1]] ? m[1] : null; },
       select: function (id) { var was = sel; sel = id; if (was && gs[was]) paint(was); if (gs[id]) paint(id); },
       setStatus: function (m) { st = m || {}; api.ids.forEach(paint); },
+      size: function (id) { var f = layout.fields.filter(function (x) { return x.id === id; })[0]; return f ? f.size : ''; },
+      highlight: function (ids) { hi = {}; (ids || []).forEach(function (id) { hi[id] = 1; }); api.ids.forEach(paint); },
       zoom: function () {}
     };
     return api;
