@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-10 (g: the coaches' plan is per day, not every day; f: each coach's fields by time slot on Your day, and their games first on Coaching; e: a gold star marks academy referees, the red no-feedback names are gone, leadership sees who has no email; Field 23 on the map; d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
+// 2026-12-10 (h: owner's sign-in codes on Your day, read out at the field, no email needed; g: the coaches' plan is per day, not every day; f: each coach's fields by time slot on Your day, and their games first on Coaching; e: a gold star marks academy referees, the red no-feedback names are gone, leadership sees who has no email; Field 23 on the map; d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
 // 2026-12-10 (b: View as shows that person's welcome note and their Showcase screens, not the owner's; a: walk-through polish: home tile wording fits, "Seen 3 times, last Thursday")
 // 2026-12-09 (g: what other coaches already said is compiled the same way, one block per coach; f: a Showcase referee reads feedback by game, one card per coach with everything that coach wrote, one comment back per coach; e: at the Showcase a crew row has one thing to tap, the row; the Colorado referee card and its badges are not offered; d: at the Showcase everyone, the owner included, gets the coach's screens only (owner link at the foot brings the rest back); private notes tile for the leadership; the park map redrawn to look like the venue's own; c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
 // (the Edge Function's own message, never a bare non-2xx) and a fresh
@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.10-g';
+  var VERSION = '2026.12.10-h';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -2584,6 +2584,7 @@
     $('bulletins').innerHTML = (coachedHere && !C.lean ? '<div class="bulletin"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="9" stroke="currentColor" stroke-width="2"></circle><path d="M7 11.5l3 3 5-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg><div class="text">' + esc(t('coachHereToday')) + ' <a href="#" id="badgeLink">' + esc(t('lanyard')) + '</a><div id="badgeBox" hidden style="margin-top:8px"><img src="assets/badge.png" alt="" style="width:130px;border-radius:8px"><div class="hint">' + esc(t('badgeCaption')) + '</div></div></div></div>' : '') + S.bulletins.slice(0, 2).map(function (b) {
       return '<div class="bulletin"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="9" stroke="currentColor" stroke-width="2"></circle><path d="M11 6v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path><circle cx="11" cy="15.5" r="1.2" fill="currentColor"></circle></svg><div class="text">' + (b.title ? '<b>' + esc(b.title) + '</b> ' : '') + esc(b.body || '') + ' <span>' + esc(t('fromState')) + '.</span></div></div>';
     }).join('');
+    if (C.lean && S.me && S.me.real_admin && !S.me.previewing) codesCard(); else if ($('codesEntry')) $('codesEntry').innerHTML = '';
     if (C.lean && iCan('coaching')) (async function () {
       var ce = $('coachEntry'); if (!ce) return;
       if (!$('myPosts')) { var mp = document.createElement('div'); mp.id = 'myPosts'; ce.parentNode.insertBefore(mp, ce); }
@@ -2739,6 +2740,57 @@
   // the owner turns All tools on from the foot of Your day.
   var LEAN_OK = ['hub', 'coaching', 'evaluations', 'private_notes'];
   // Never while viewing as someone: View as must show exactly that person's Showcase screens.
+  // Sign-in codes on the hubs with no Apps Script behind them: the
+  // signin-code Edge Function mints the code; nothing is emailed.
+  async function fnSigninCode(body) {
+    var r = await sb.functions.invoke('signin-code', { body: body });
+    var d = r.data;
+    if (r.error) { try { d = await r.error.context.json(); } catch (e) {} if (!d || d.status !== 'ok') throw new Error((d && d.message) || r.error.message || 'signin-code'); }
+    if (!d || d.status !== 'ok') throw new Error((d && d.message) || 'signin-code');
+    return d;
+  }
+  // Owner only, on Your day: everyone in this hub, who has signed in and who
+  // has not, and a button that makes a code to read out to the person
+  // standing there. Built so nobody has to wait on an email at the field.
+  var CODES = { people: null, q: '', made: null, err: '' };
+  function codesCard() {
+    var va = $('viewAsEntry'); if (!va) return;
+    if (!$('codesEntry')) { var d = document.createElement('div'); d.id = 'codesEntry'; va.parentNode.insertBefore(d, va); }
+    var draw = function () {
+      var box = $('codesEntry'); if (!box) return;
+      var q = key(CODES.q), list = (CODES.people || []).filter(function (p) { return !q || key(p.name).indexOf(q) >= 0 || p.email.indexOf(q) >= 0; });
+      list.sort(function (a, b) { return (b.coach - a.coach) || (a.signed_in - b.signed_in) || (a.name < b.name ? -1 : 1); });
+      var total = list.length, shown = list.slice(0, 40);
+      var waiting = (CODES.people || []).filter(function (p) { return p.coach && !p.signed_in; }).length;
+      var made = CODES.made ? '<div class="card" style="border-color:#F2A900;gap:4px;margin:0 0 10px"><div class="hint">' + esc(t('codesFor').replace('{name}', CODES.made.name)) + '</div><div class="disp" style="font-size:52px;letter-spacing:.12em">' + esc(CODES.made.code) + '</div><div class="hint">' + esc(t('codesHow').replace('{email}', CODES.made.email)) + '</div></div>' : '';
+      var inner = made + (CODES.err ? '<div class="msg bad">' + esc(CODES.err) + '</div>' : '') +
+        (CODES.people === null ? '<button class="btn outline" id="codesLoad">' + esc(t('codesLoad')) + '</button>' :
+          '<input id="codesQ" type="search" placeholder="' + esc(t('codesSearch')) + '" autocomplete="off" value="' + esc(CODES.q) + '" style="font:inherit;width:100%;padding:10px;border:1px solid var(--muted);border-radius:8px;background:var(--surface);color:var(--ink)">' +
+          '<div class="hint" style="padding:6px 0">' + esc(t('codesCount').replace('{n}', waiting)) + '</div>' +
+          shown.map(function (p) {
+            return '<div class="rowline" style="align-items:center;gap:8px"><div style="min-width:0"><b>' + esc(p.name) + '</b> <span class="pill" style="border:1px solid currentColor;background:transparent;opacity:.8">' + esc(t(p.coach ? 'codesCoach' : 'codesRef')) + '</span><div class="hint" style="overflow-wrap:anywhere">' + esc(p.email) + ' · ' + esc(t(p.signed_in ? 'codesIn' : 'codesNotIn')) + '</div></div><button class="btn outline small" data-code="' + esc(p.person_id) + '" style="flex-shrink:0">' + esc(t('codesMake')) + '</button></div>';
+          }).join('') + (total > shown.length ? '<div class="hint" style="padding-top:6px">' + esc(t('codesMore').replace('{n}', total - shown.length)) + '</div>' : ''));
+      box.innerHTML = '<div style="margin-top:14px">' + fold('owner-codes', t('codesTitle'), '', '<div style="padding:0 20px 14px"><div class="hint" style="padding-bottom:8px">' + esc(t('codesHint')) + '</div>' + inner + '</div>', !!CODES.made) + '</div>';
+      var load = async function () {
+        CODES.err = '';
+        try { busy(true); var d = await fnSigninCode({ list: true }); CODES.people = d.people || []; } catch (e) { CODES.err = t('codesFail') + ' ' + (e.message || ''); } finally { busy(false); }
+        FOLD['owner-codes'] = true; draw();
+      };
+      var lb = $('codesLoad'); if (lb) lb.onclick = load;
+      var qi = $('codesQ'); if (qi) qi.oninput = function () { CODES.q = qi.value; var pos = qi.selectionStart; draw(); var q2 = $('codesQ'); if (q2) { q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) {} } };
+      box.querySelectorAll('[data-code]').forEach(function (b) {
+        b.onclick = async function () {
+          var id = b.getAttribute('data-code'), p = (CODES.people || []).filter(function (x) { return String(x.person_id) === String(id); })[0];
+          b.disabled = true; b.textContent = t('signinCodeMaking'); CODES.err = '';
+          try { var d = await fnSigninCode({ person_id: id }); CODES.made = { code: d.code, email: d.email || (p && p.email) || '', name: d.name || (p && p.name) || '' }; }
+          catch (e) { CODES.err = t('codesFail') + ' ' + (e.message || ''); }
+          FOLD['owner-codes'] = true; draw();
+          var top = $('codesEntry'); if (top && top.scrollIntoView) top.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        };
+      });
+    };
+    draw();
+  }
   function leanFull() { try { return !!(S.me && S.me.real_admin && !S.me.previewing && localStorage.getItem(C.org + '-all-tools') === '1'); } catch (e) { return false; } }
   function iCan(section) {
     if (C.lean && LEAN_OK.indexOf(section) < 0 && !leanFull()) return false;
@@ -4462,7 +4514,7 @@
       }
       pc.dataset.confirm = ''; pc.disabled = true; pc.textContent = t('signinCodeMaking');
       try {
-        var j = await post({ action: 'signinCode', email: em }); CODE_MADE[em] = Date.now();
+        var j = C.backend === 'sandbox' ? await fnSigninCode({ email: em }) : await post({ action: 'signinCode', email: em }); CODE_MADE[em] = Date.now();
         if (j.hash) { try { j.link = new URL('go.html?th=' + encodeURIComponent(j.hash), location.href).href; } catch (e) {} }
         $('ppCodeBox').innerHTML = '<div class="card" style="border-color:var(--gold);gap:4px;margin:8px 0 0"><div class="hint">' + esc(t('signinCodeRead')) + '</div><div class="disp" style="font-size:48px;letter-spacing:.12em">' + esc(j.code) + '</div><div class="hint">' + esc(t('signinCodeHow').replace('{email}', em)) + '</div>' +
           (j.link ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn outline small" id="ppCodeSms">' + esc(t('signinLinkSmsBtn')) + '</button><button class="btn outline small" id="ppCodeLink">' + esc(t('signinLinkCopy')) + '</button></div><div class="hint">' + esc(t('signinLinkHint')) + '</div><div class="msg" id="ppLinkMsg" hidden></div>' : '') + '</div>';
