@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-10 (f: each coach's fields by time slot on Your day, and their games first on Coaching; e: a gold star marks academy referees, the red no-feedback names are gone, leadership sees who has no email; Field 23 on the map; d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
+// 2026-12-10 (g: the coaches' plan is per day, not every day; f: each coach's fields by time slot on Your day, and their games first on Coaching; e: a gold star marks academy referees, the red no-feedback names are gone, leadership sees who has no email; Field 23 on the map; d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
 // 2026-12-10 (b: View as shows that person's welcome note and their Showcase screens, not the owner's; a: walk-through polish: home tile wording fits, "Seen 3 times, last Thursday")
 // 2026-12-09 (g: what other coaches already said is compiled the same way, one block per coach; f: a Showcase referee reads feedback by game, one card per coach with everything that coach wrote, one comment back per coach; e: at the Showcase a crew row has one thing to tap, the row; the Colorado referee card and its badges are not offered; d: at the Showcase everyone, the owner included, gets the coach's screens only (owner link at the foot brings the rest back); private notes tile for the leadership; the park map redrawn to look like the venue's own; c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
 // (the Edge Function's own message, never a bare non-2xx) and a fresh
@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.10-f';
+  var VERSION = '2026.12.10-g';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -2587,7 +2587,7 @@
     if (C.lean && iCan('coaching')) (async function () {
       var ce = $('coachEntry'); if (!ce) return;
       if (!$('myPosts')) { var mp = document.createElement('div'); mp.id = 'myPosts'; ce.parentNode.insertBefore(mp, ce); }
-      await loadPosts();
+      await loadPosts(todayStr());
       var box = $('myPosts'); if (!box || !(S.posts || []).length) { if (box) box.innerHTML = ''; return; }
       var plan = S.posts.map(function (p) { return '<div class="postline"><b>' + esc(slotLabel(p.starts)) + '</b><span>' + esc((p.fields || []).join(' & ')) + '</span></div>'; }).join('');
       var fields = []; S.posts.forEach(function (p) { (p.fields || []).forEach(function (f) { if (fields.indexOf(f) < 0) fields.push(f); }); });
@@ -2845,7 +2845,7 @@
     S.coach.seen = {}; (r2[1].data || []).forEach(function (o) { var k = key(o.ref_name); (S.coach.seen[k] = S.coach.seen[k] || []).push(o); });
     // Showcase marks (224): who is an academy referee, and who has an email
     // on file. Asked once; without 224 the lists are empty and nothing is marked.
-    await loadPosts();
+    await loadPosts(day);
     if (C.lean && !S.marks) {
       S.marks = { academy: {}, signin: {}, ok: false };
       try {
@@ -2927,10 +2927,18 @@
   }
   // Showcase posts (225): which fields this coach covers in each time slot.
   // The same plan runs every day; a slot lasts until the next one starts.
-  async function loadPosts() {
-    if (!C.lean || S.posts) return;
-    S.posts = [];
-    try { var r = await sb.from('showcase_posts').select('starts,ends,fields').eq('person_id', S.me.person_id).order('starts'); if (!r.error) S.posts = r.data || []; } catch (e) {}
+  // The coaches' plan is sent out fresh each day, so posts are read per date
+  // (226). S.posts always holds the day that was asked for last.
+  async function loadPosts(day) {
+    if (!C.lean) return;
+    day = day || todayStr();
+    S.postsBy = S.postsBy || {};
+    if (!S.postsBy[day]) {
+      var rows = [];
+      try { var r = await sb.from('showcase_posts').select('starts,ends,fields').eq('person_id', S.me.person_id).eq('date', day).order('starts'); if (!r.error) rows = r.data || []; } catch (e) {}
+      S.postsBy[day] = rows;
+    }
+    S.posts = S.postsBy[day];
   }
   function hhmmET(iso) { try { return new Date(iso).toLocaleTimeString('en-GB', { timeZone: C.tz || 'America/New_York', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
   function postOf(g) {
