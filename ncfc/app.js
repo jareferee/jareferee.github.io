@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-11 (a: Showcase coaches can save a note for later, only they see it; the game screen lists their saved notes by official and puts them in the note box to clean up and publish; saved notes not yet published show on Coaching; needs 233, hidden until it has run. The cleanup hint says what note-clean v6 does at an event: fixes and tidies, adds nothing)
+// 2026-12-11 (b: a Showcase coach can edit a note after publishing it, from My notes (needs 234, hidden until it has run; a whole-crew note changes for the whole crew); in the side-by-side view the coach's own words are editable too, and Publish my own words publishes them as edited; a: Showcase coaches can save a note for later, only they see it; the game screen lists their saved notes by official and puts them in the note box to clean up and publish; saved notes not yet published show on Coaching; needs 233, hidden until it has run. The cleanup hint says what note-clean v6 does at an event: fixes and tidies, adds nothing)
 // 2026-12-10 (i: the last red no-feedback line on the game screen is plain text on the Showcase; h: owner's sign-in codes on Your day, read out at the field, no email needed; g: the coaches' plan is per day, not every day; f: each coach's fields by time slot on Your day, and their games first on Coaching; e: a gold star marks academy referees, the red no-feedback names are gone, leadership sees who has no email; Field 23 on the map; d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
 // 2026-12-10 (b: View as shows that person's welcome note and their Showcase screens, not the owner's; a: walk-through polish: home tile wording fits, "Seen 3 times, last Thursday")
 // 2026-12-09 (g: what other coaches already said is compiled the same way, one block per coach; f: a Showcase referee reads feedback by game, one card per coach with everything that coach wrote, one comment back per coach; e: at the Showcase a crew row has one thing to tap, the row; the Colorado referee card and its badges are not offered; d: at the Showcase everyone, the owner included, gets the coach's screens only (owner link at the foot brings the rest back); private notes tile for the leadership; the park map redrawn to look like the venue's own; c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
@@ -22,7 +22,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.11-a';
+  var VERSION = '2026.12.11-b';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -2900,6 +2900,11 @@
     // on file. Asked once; without 224 the lists are empty and nothing is marked.
     await loadPosts(day);
     await loadJots();
+    // 234: can a coach change a note they published? Asked with an id that
+    // cannot exist: "Not your note" means the function is there.
+    if (C.lean && !S.canEdit) {
+      try { var pe = await sb.rpc('note_edit_own', { p_id: 0, p_text: 'x' }); S.canEdit = !(pe.error && (pe.error.code === 'PGRST202' || /could not find|does not exist|schema cache/i.test(pe.error.message || ''))); } catch (ePr) { S.canEdit = false; }
+    }
     if (C.lean && !S.marks) {
       S.marks = { academy: {}, signin: {}, ok: false };
       try {
@@ -3247,14 +3252,18 @@
       DR.ai = out;
       writing(false);
       $('cleanBox').hidden = false;
-      $('cleanBox').innerHTML = '<div class="side said"><div class="col"><b>' + esc(t('saidLabel')) + '</b><div style="white-space:pre-wrap">' + esc(said) + '</div><div style="margin-top:8px"><button class="linkbtn" id="changeSaid" type="button">' + esc(t('changeSaid')) + '</button></div></div>' +
+      $('cleanBox').innerHTML = '<div class="side said"><div class="col"><b><label for="saidText">' + esc(t('saidLabel')) + '</label></b><textarea id="saidText"></textarea><div style="margin-top:8px"><button class="linkbtn" id="changeSaid" type="button">' + esc(t('changeSaid')) + '</button></div></div>' +
         '<div class="col"><b><label for="cleanText">' + esc(t('cleanedLabel')) + '</label></b><textarea id="cleanText"></textarea></div></div>' + (tip ? '<div class="hint" style="margin-top:8px"><b>' + esc(t('tipLabel')) + '</b> ' + esc(tip) + '</div>' : '') +
         '<div class="hint" style="margin:10px 0">' + esc(t('cleanHint')) + '</div>' +
         '<div class="stack"><button class="btn primary" id="saveClean">' + esc(t('publishClean')) + '</button><button class="btn outline" id="saveOwn">' + esc(t('ownWords')) + '</button></div>';
       $('cleanText').value = out;
-      $('changeSaid').onclick = backToWrite;
-      $('saveClean').onclick = function () { var fin = ($('cleanText').value || '').trim(); if (!fin) { $('cleanText').focus(); return; } doSave($('saveClean'), 'publishClean', said, fin); };
-      $('saveOwn').onclick = function () { doSave($('saveOwn'), 'ownWords', said, ''); };
+      $('saidText').value = said;
+      // Both sides can be changed. The coach's own words, as they stand in the
+      // box, are what is kept as said and what Publish my own words sends.
+      var saidNow = function () { return ($('saidText').value || '').trim() || said; };
+      $('changeSaid').onclick = function () { $('noteText').value = saidNow(); backToWrite(); };
+      $('saveClean').onclick = function () { var fin = ($('cleanText').value || '').trim(); if (!fin) { $('cleanText').focus(); return; } doSave($('saveClean'), 'publishClean', saidNow(), fin); };
+      $('saveOwn').onclick = function () { doSave($('saveOwn'), 'ownWords', saidNow(), ''); };
       $('cleanBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };
     var save = $('saveNote');
@@ -3308,7 +3317,7 @@
           var jc = $('jotsCard'); if (jc) { jc.outerHTML = jotsHtml(g) || '<span></span>'; bindJots(); }
         }
         S.coach.jotUse = null;
-        $('noteCard').innerHTML = '<div class="btn done"><span class="disp">' + esc(t('noteSaved')) + '</span><small>' + esc(refName) + ', ' + esc(clock(new Date().toISOString())) + '</small></div><div class="hint">' + esc(t(C.lean ? 'noteSavedNow' : 'noteSavedHint')) + '</div><button class="btn outline" id="anotherRef">' + esc(t('another')) + '</button>';
+        $('noteCard').innerHTML = '<div class="btn done"><span class="disp">' + esc(t('noteSaved')) + '</span><small>' + esc(refName) + ', ' + esc(clock(new Date().toISOString())) + '</small></div><div class="hint">' + esc(t(C.lean ? 'noteSavedNow' : 'noteSavedHint')) + '</div><button class="btn outline" id="anotherRef">' + esc(t('another')) + '</button>' + (C.lean && S.canEdit ? '<a class="btn outline" href="#coach/notes">' + esc(t('editAfter')) + '</a>' : '');
         $('anotherRef').onclick = function () { S.coach.ref = null; S.coach.area = null; renderCoachGame(id); };
       } catch (e) {
         save.disabled = false; save.textContent = t(saveKey);
@@ -3452,10 +3461,27 @@
       if (ok && readAt) label = t('readBy') + ' ' + dayLong(readAt.slice(0, 10));
       return '<div class="card" style="gap:8px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><div><b>' + refLink(n.ref_name || '') + '</b> <span class="hint">' + esc(dayLong(n.date)) + (n.field ? ', ' + esc(n.field) : '') + (n.area ? ', ' + esc(t('areas.' + n.area)) : '') + '</span></div><span class="pill' + (ok ? ' ok' : '') + '">' + esc(label) + '</span></div>' +
         '<div class="side three"><div class="col"><b>' + esc(t('rawLabel')) + '</b>' + esc(n.public_notes || '') + '</div><div class="col"><b>' + esc(t('aiLabel')) + '</b>' + (n.cleaned_note ? esc(n.cleaned_note) : '<span class="hint">' + esc(t('notCleaned')) + '</span>') + '</div><div class="col"><b>' + esc(t('releasedLabel')) + '</b>' + (ok ? esc(n.final_note || n.cleaned_note || '') : '<span class="hint">' + esc(t('notReleased')) + '</span>') + '</div></div>' + (n.coach_tip ? '<div class="hint" style="margin-top:6px"><b>' + esc(t('tipLabel')) + '</b> ' + esc(n.coach_tip) + '</div>' : '') + replyLine(n.id) +
+        (C.lean && S.canEdit && ok && n.id ? (String(S.coach.editing) === String(n.id)
+          ? '<div class="stack"><label for="editText" style="font-weight:700">' + esc(t('editLabel')) + '</label><textarea id="editText" style="min-height:160px">' + esc(n.final_note || n.cleaned_note || n.public_notes || '') + '</textarea><div class="hint">' + esc(t('editHint')) + '</div><button class="btn primary" type="button" data-editsave="' + n.id + '">' + esc(t('editSave')) + '</button><button class="btn outline" type="button" data-editcancel="1">' + esc(t('editCancel')) + '</button><div class="msg" id="editMsg" hidden></div></div>'
+          : '<div><button class="btn outline small" type="button" data-editnote="' + n.id + '">' + esc(t('editBtn')) + '</button></div>') : '') +
         (n.coach_issue ? '<div class="hint" style="border:1px solid var(--gold);border-radius:8px;padding:8px">' + esc(t('flagNoteSet').replace('{w}', n.coach_issue)) + '</div>' : (n.id ? '<div><button class="linkbtn" data-flagnote="' + n.id + '">' + esc(t('flagNoteBtn')) + '</button></div>' : '')) + '</div>';
     };
     var recent = S.coach.notes.filter(function (n) { return !n.date || n.date >= cut; }), older = S.coach.notes.filter(function (n) { return n.date && n.date < cut; });
     $('myNotesList').innerHTML = S.coach.notes.length ? recent.map(myCard).join('') + (older.length ? fold('mynotes-older', t('olderNotes'), older.length, older.map(myCard).join(''), !recent.length) : '') : '<div class="card"><div class="hint">' + esc(t('noMyNotes')) + '</div></div>';
+    // Showcase: the coach changes what the referee reads on their own note.
+    $('myNotesList').querySelectorAll('[data-editnote]').forEach(function (b) { b.onclick = function () { S.coach.editing = b.getAttribute('data-editnote'); renderMyNotes(); var ta = $('editText'); if (ta) { ta.focus(); ta.scrollIntoView({ block: 'center' }); } }; });
+    $('myNotesList').querySelectorAll('[data-editcancel]').forEach(function (b) { b.onclick = function () { S.coach.editing = null; renderMyNotes(); }; });
+    $('myNotesList').querySelectorAll('[data-editsave]').forEach(function (b) {
+      b.onclick = async function () {
+        var txt = ($('editText').value || '').trim();
+        if (!txt) { $('editText').focus(); return; }
+        b.disabled = true;
+        var r = null; try { r = await sb.rpc('note_edit_own', { p_id: parseInt(b.getAttribute('data-editsave'), 10), p_text: txt }); } catch (e) { r = null; }
+        if (!r || r.error) { b.disabled = false; say('editMsg', t('editFail') + (r && r.error && r.error.message ? ' ' + r.error.message : ''), 'bad'); return; }
+        S.coach.editing = null;
+        loadCoach().then(renderMyNotes);
+      };
+    });
     $('myNotesList').querySelectorAll('[data-flagnote]').forEach(function (b) {
       b.onclick = async function () {
         var why = window.prompt(t('flagNoteWhy'), '');
