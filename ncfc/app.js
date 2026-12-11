@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-10 (d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
+// 2026-12-10 (e: a gold star marks academy referees, the red no-feedback names are gone, leadership sees who has no email; Field 23 on the map; d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
 // 2026-12-10 (b: View as shows that person's welcome note and their Showcase screens, not the owner's; a: walk-through polish: home tile wording fits, "Seen 3 times, last Thursday")
 // 2026-12-09 (g: what other coaches already said is compiled the same way, one block per coach; f: a Showcase referee reads feedback by game, one card per coach with everything that coach wrote, one comment back per coach; e: at the Showcase a crew row has one thing to tap, the row; the Colorado referee card and its badges are not offered; d: at the Showcase everyone, the owner included, gets the coach's screens only (owner link at the foot brings the rest back); private notes tile for the leadership; the park map redrawn to look like the venue's own; c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
 // (the Edge Function's own message, never a bare non-2xx) and a fresh
@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.10-d';
+  var VERSION = '2026.12.10-e';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -2828,6 +2828,19 @@
     ]);
     S.coach.reads = {}; (r2[0].data || []).forEach(function (x) { S.coach.reads[String(x.observation_id)] = x.read_at; });
     S.coach.seen = {}; (r2[1].data || []).forEach(function (o) { var k = key(o.ref_name); (S.coach.seen[k] = S.coach.seen[k] || []).push(o); });
+    // Showcase marks (224): who is an academy referee, and who has an email
+    // on file. Asked once; without 224 the lists are empty and nothing is marked.
+    if (C.lean && !S.marks) {
+      S.marks = { academy: {}, signin: {}, ok: false };
+      try {
+        var mk = await sb.rpc('showcase_marks');
+        if (!mk.error && mk.data) {
+          (mk.data.academy || []).forEach(function (k2) { S.marks.academy[k2] = 1; });
+          (mk.data.signin || []).forEach(function (k2) { S.marks.signin[k2] = 1; });
+          S.marks.ok = (mk.data.signin || []).length > 0;
+        }
+      } catch (e) {}
+    }
     S.coach.replies = C.lean ? await loadReplies(mine.concat((r2[1].data || []).map(function (o) { return o.id; })).filter(function (v, i2, arr) { return v && arr.indexOf(v) === i2; })) : {};
     // Private notes to the leadership (209): only holders of the private_notes unlock read them.
     S.coach.priv = [];
@@ -2899,9 +2912,18 @@
   function isMyField(g) {
     return (S.coach.mine || []).some(function (m) { return m.venue === g.venue && inBlock(g, m.block) && (!(m.fields || []).length || m.fields.indexOf(g.field) >= 0); });
   }
+  // Showcase: a gold star marks an academy referee. Leadership also sees who
+  // has no email on file yet, so the assignor can be asked for it.
+  var STAR = '<svg class="acad" width="13" height="13" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.6l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 15l-5.2 2.8 1-5.9L1.5 7.8l5.9-.8z" fill="currentColor"/></svg>';
+  function isAcad(name) { return !!(S.marks && S.marks.academy[key(name)]); }
+  function markName(name) {
+    var a = isAcad(name), noMail = S.marks && S.marks.ok && iCan('private_notes') && !S.marks.signin[key(name)];
+    return '<span class="' + (a ? 'acadname' : 'plainname') + '">' + (a ? STAR + '<span class="sr">' + esc(t('acadWord')) + ' </span>' : '') + esc(name) + '</span>' +
+      (noMail ? ' <span class="nomail">' + esc(t('noEmailTag')) + '</span>' : '');
+  }
   function seenLine(name) {
     var arr = (S.coach.seen || {})[key(name)] || [];
-    if (!arr.length) return '<span style="color:var(--red);font-weight:700">' + esc(t('notSeen')) + '</span>';
+    if (!arr.length) return C.lean ? esc(t('notSeen')) : '<span style="color:var(--red);font-weight:700">' + esc(t('notSeen')) + '</span>';
     return esc(t(arr.length === 1 ? 'seenOnce' : 'seenTimes').replace('{n}', arr.length)) + (arr.length === 1 ? ', ' : ' ') + esc(dayLong(arr[0].date));
   }
   // The national deadline: a completed evaluation is submitted within 10
@@ -2965,6 +2987,7 @@
         var none = !((S.coach.seen || {})[key(g[k])] || []).length;
         // Plain names here: the whole row opens the game, and a link inside a
         // link breaks the row into pieces. Names are tappable on the next screen.
+        if (C.lean) return markName(g[k]);
         return (none ? '<span style="color:var(--red);font-weight:700">' : '<span>') + esc(g[k]) + '</span>';
       }).join(', ');
       return '<a class="item' + (isMyField(g) ? ' mine' : '') + '" href="#coach/game/' + esc(g.game_id) + '"><div><div class="when"><div class="disp">' + esc(byField === true ? (g.field || '') : clock(g.kickoff)) + '</div><div class="sub">' + esc(byField === true ? '' : (g.field || '') + ', ') + esc(g.age_group || '') + (isMyField(g) ? ', <b>' + esc(t('yours')) + '</b>' : '') + '</div></div><div class="hint">' + crew + '</div></div><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>';
@@ -2986,7 +3009,7 @@
     var privHtml = C.lean && iCan('private_notes') ? fold('coach-priv', t('privList'), (S.coach.priv || []).length, (S.coach.priv || []).length ? (S.coach.priv || []).map(function (p) {
       return '<div class="note"><div class="who">' + esc(p.author_name || '') + (p.about_name ? ' ' + esc(t('privAbout')) + ' ' + esc(p.about_name) : '') + '</div><div class="hint">' + esc(dayLong(String(p.created_at).slice(0, 10))) + ', ' + esc(clock(p.created_at)) + (p.context ? '. ' + esc(p.context) : '') + '</div><div class="text" style="white-space:pre-wrap">' + esc(p.body || '') + '</div></div>';
     }).join('') : '<div class="hint">' + esc(t('privNone')) + '</div>', true) : '';
-    $('coachGames').innerHTML = privHtml + (C.lean ? '<div id="coachMap"></div>' : '') + (games.length ? '<div class="pad hint" style="padding-top:12px">' + esc(t('redMeans')) + ((S.coach.mine || []).length ? ' ' + esc(t('goldMeans')) : '') + '</div>' : '') +
+    $('coachGames').innerHTML = privHtml + (C.lean ? '<div id="coachMap"></div>' : '') + (games.length ? '<div class="pad hint" style="padding-top:12px">' + (C.lean ? '<span class="acadname">' + STAR + '</span> ' + esc(t('acadMeans')) + (S.marks && S.marks.ok && iCan('private_notes') ? ' ' + esc(t('noEmailMeans')) : '') : esc(t('redMeans'))) + ((S.coach.mine || []).length ? ' ' + esc(t('goldMeans')) : '') + '</div>' : '') +
       (C.lean ? slotFolds(ahead) : '<div class="list">' + ahead.map(rowOfGame).join('') + '</div>') +
       (played.length ? fold('coach-played', t('playedGames'), played.length, '<div class="list" style="padding-top:0">' + played.map(rowOfGame).join('') + '</div>', !ahead.length) : '');
     if (C.lean) coachMap(games, rowOfGame);
@@ -3012,7 +3035,7 @@
       '<div>' + esc(g.age_group || '') + (g.competition ? ', ' + esc(g.competition) : '') + '. ' + esc(g.home || '') + ' v ' + esc(g.away || '') + '</div></div>' +
       (iCan('evaluations') ? '<div class="pad" style="padding-top:12px"><a class="rowbtn" style="margin:0;width:100%;border-color:var(--red)" href="evaluator.html?gameId=' + esc(g.game_id) + '"><span><span class="t">' + esc(t('evaluatorOpen')) + '</span><br><span class="s">' + esc(t('evaluatorHint')) + '</span></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a></div>' : '') +
       '<div class="disp h2">' + esc(t('crewPick')) + '</div><div class="pad hint" style="padding-bottom:6px">' + esc(t('crewPickHint')) + '</div>' +
-      crew.map(function (k) { return '<div class="crewbtn' + (S.coach.ref === k ? ' on' : '') + '" role="button" tabindex="0" data-crew="' + k + '"><span><span class="t">' + esc(g[k]) + '</span><br><span class="s">' + esc(t('role.' + k)) + '. ' + seenLine(g[k]) + '</span></span><span style="display:flex;align-items:center;gap:8px;flex-shrink:0"><span class="pill" style="background:var(--navy);color:var(--surface)">' + esc(S.coach.ref === k ? t('writingFor') : t('tapToNote')) + '</span>' + (C.lean ? '' : '<a class="btn outline small" href="#ref/' + encodeURIComponent(g[k]) + '" style="min-height:36px;padding:0 10px;font-size:13px" onclick="event.stopPropagation()">' + esc(t('refCardTitle')) + '</a>') + '</span></div>'; }).join('') +
+      crew.map(function (k) { return '<div class="crewbtn' + (S.coach.ref === k ? ' on' : '') + '" role="button" tabindex="0" data-crew="' + k + '"><span><span class="t">' + (C.lean ? markName(g[k]) : esc(g[k])) + '</span><br><span class="s">' + esc(t('role.' + k)) + '. ' + seenLine(g[k]) + '</span></span><span style="display:flex;align-items:center;gap:8px;flex-shrink:0"><span class="pill" style="background:var(--navy);color:var(--surface)">' + esc(S.coach.ref === k ? t('writingFor') : t('tapToNote')) + '</span>' + (C.lean ? '' : '<a class="btn outline small" href="#ref/' + encodeURIComponent(g[k]) + '" style="min-height:36px;padding:0 10px;font-size:13px" onclick="event.stopPropagation()">' + esc(t('refCardTitle')) + '</a>') + '</span></div>'; }).join('') +
       (C.lean && crew.length > 1 ? '<div class="crewbtn' + (whole ? ' on' : '') + '" role="button" tabindex="0" data-crew="crew"><span><span class="t">' + esc(t('wholeCrew')) + '</span><br><span class="s">' + esc(t('wholeCrewHint')) + '</span></span><span class="pill" style="background:var(--navy);color:var(--surface);flex-shrink:0">' + esc(whole ? t('writingFor') : t('tapToNote')) + '</span></div>' : '') +
       (S.coach.ref ? (whole ? '' : priorNotesHtml(g[S.coach.ref])) + '<div class="card" id="noteCard" style="gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for="noteText" style="font-weight:700">' + esc(t('noteLabel')) + '</label>' + (Mic.ok() ? '<button class="btn outline small" id="micBtn" type="button" aria-pressed="false">' + esc(t('micTalk')) + '</button>' : '') + '</div>' +
         '<textarea id="noteText" placeholder="' + esc(t('notePlaceholder')) + '"></textarea><div class="hint" id="micHint">' + esc(Mic.ok() ? t('micHint') : t('micKeyboard')) + '</div>' +

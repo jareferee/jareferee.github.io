@@ -674,3 +674,10 @@ body.tabbed .screen { padding-bottom: 84px; }
 .note.notef .note-chev { position: absolute; right: 14px; top: 16px; color: var(--muted); transition: transform .15s; }
 .note.notef.open .note-chev { transform: rotate(180deg); }
 .note.notef .text { padding: 0 14px 12px; }
+
+/* Showcase marks (2026-12-10 e): the academy star and the no-email tag. */
+.acadname { font-weight: 700; color: var(--ink); white-space: nowrap; }
+.acadname .acad, .hint .acad { color: #F2A900; vertical-align: -1px; margin-right: 3px; }
+.plainname { color: inherit; }
+.nomail { font-size: 11px; font-weight: 700; border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; opacity: .75; white-space: nowrap; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
