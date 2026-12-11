@@ -681,3 +681,11 @@ body.tabbed .screen { padding-bottom: 84px; }
 .plainname { color: inherit; }
 .nomail { font-size: 11px; font-weight: 700; border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; opacity: .75; white-space: nowrap; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Showcase posts (2026-12-10 f): a coach's fields by time slot. */
+.postgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.postline { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.postline b { font-size: 13px; opacity: .8; }
+.postline span { font-weight: 700; font-size: 16px; }
+#myPosts { grid-column: 1 / -1; width: 100%; flex-basis: 100%; order: -1; }
+#myPosts .card { margin: 0; }

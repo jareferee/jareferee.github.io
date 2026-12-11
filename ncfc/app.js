@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-10 (e: a gold star marks academy referees, the red no-feedback names are gone, leadership sees who has no email; Field 23 on the map; d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
+// 2026-12-10 (f: each coach's fields by time slot on Your day, and their games first on Coaching; e: a gold star marks academy referees, the red no-feedback names are gone, leadership sees who has no email; Field 23 on the map; d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
 // 2026-12-10 (b: View as shows that person's welcome note and their Showcase screens, not the owner's; a: walk-through polish: home tile wording fits, "Seen 3 times, last Thursday")
 // 2026-12-09 (g: what other coaches already said is compiled the same way, one block per coach; f: a Showcase referee reads feedback by game, one card per coach with everything that coach wrote, one comment back per coach; e: at the Showcase a crew row has one thing to tap, the row; the Colorado referee card and its badges are not offered; d: at the Showcase everyone, the owner included, gets the coach's screens only (owner link at the foot brings the rest back); private notes tile for the leadership; the park map redrawn to look like the venue's own; c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
 // (the Edge Function's own message, never a bare non-2xx) and a fresh
@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.10-e';
+  var VERSION = '2026.12.10-f';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -2584,6 +2584,21 @@
     $('bulletins').innerHTML = (coachedHere && !C.lean ? '<div class="bulletin"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="9" stroke="currentColor" stroke-width="2"></circle><path d="M7 11.5l3 3 5-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg><div class="text">' + esc(t('coachHereToday')) + ' <a href="#" id="badgeLink">' + esc(t('lanyard')) + '</a><div id="badgeBox" hidden style="margin-top:8px"><img src="assets/badge.png" alt="" style="width:130px;border-radius:8px"><div class="hint">' + esc(t('badgeCaption')) + '</div></div></div></div>' : '') + S.bulletins.slice(0, 2).map(function (b) {
       return '<div class="bulletin"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="9" stroke="currentColor" stroke-width="2"></circle><path d="M11 6v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path><circle cx="11" cy="15.5" r="1.2" fill="currentColor"></circle></svg><div class="text">' + (b.title ? '<b>' + esc(b.title) + '</b> ' : '') + esc(b.body || '') + ' <span>' + esc(t('fromState')) + '.</span></div></div>';
     }).join('');
+    if (C.lean && iCan('coaching')) (async function () {
+      var ce = $('coachEntry'); if (!ce) return;
+      if (!$('myPosts')) { var mp = document.createElement('div'); mp.id = 'myPosts'; ce.parentNode.insertBefore(mp, ce); }
+      await loadPosts();
+      var box = $('myPosts'); if (!box || !(S.posts || []).length) { if (box) box.innerHTML = ''; return; }
+      var plan = S.posts.map(function (p) { return '<div class="postline"><b>' + esc(slotLabel(p.starts)) + '</b><span>' + esc((p.fields || []).join(' & ')) + '</span></div>'; }).join('');
+      var fields = []; S.posts.forEach(function (p) { (p.fields || []).forEach(function (f) { if (fields.indexOf(f) < 0) fields.push(f); }); });
+      var gs = [];
+      try { var gr = await sb.from('games').select('game_id,date,kickoff,field,age_group,cr,ar1,ar2,fourth,venue,status').eq('date', todayStr()).in('field', fields).not('status', 'in', '(C,X,canceled_no_pay)').order('kickoff'); gs = (gr.data || []).filter(function (g) { return !!postOf(g); }); } catch (e) {}
+      box = $('myPosts'); if (!box) return;
+      box.innerHTML = '<div class="card" style="gap:10px;margin-top:14px"><b>' + esc(t('myPostsTitle')) + '</b><div class="hint">' + esc(t('myPostsHint')) + '</div><div class="postgrid">' + plan + '</div>' +
+        (gs.length ? '<div class="hint" style="font-weight:700;padding-top:4px">' + esc(t('myPostsToday')) + '</div><div class="list" style="padding:0">' + gs.map(function (g) {
+          return '<a class="item mine" href="#coach/game/' + esc(g.game_id) + '"><div><div class="when"><div class="disp">' + esc(clock(g.kickoff)) + '</div><div class="sub">' + esc(g.field || '') + ', ' + esc(g.age_group || '') + '</div></div><div class="hint">' + ['cr', 'ar1', 'ar2', 'fourth'].filter(function (k) { return g[k]; }).map(function (k) { return esc(g[k]); }).join(', ') + '</div></div><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>';
+        }).join('') + '</div>' : '') + '</div>';
+    })();
     $('coachEntry').innerHTML = iCan('coaching') ? '<a class="rowbtn" href="#coach" style="margin-top:14px"><span><span class="t">' + esc(t('coachingEntry')) + '</span><br><span class="s">' + esc(t('coachingEntryHint')) + '</span></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>' : '';
     $('findRefEntry').innerHTML = canSeeRef() ? '<div class="card" style="gap:8px"><b>' + esc(t('findRefTitle')) + '</b><div class="hint">' + esc(t('findRefHint')) + '</div><div class="go"><input id="findRefQ" type="search" placeholder="' + esc(t('coachSearch')) + '" autocomplete="off" style="font:inherit;width:100%;padding:10px;border:1px solid var(--muted);border-radius:8px;background:var(--surface);color:var(--ink)"><button class="btn outline" id="findRefGo">' + esc(t('go')) + '</button></div><div class="chips" id="findRefPicks" style="padding:0"></div><div class="msg" id="findRefMsg" hidden></div></div>' : '';
     var fq = $('findRefQ');
@@ -2830,6 +2845,7 @@
     S.coach.seen = {}; (r2[1].data || []).forEach(function (o) { var k = key(o.ref_name); (S.coach.seen[k] = S.coach.seen[k] || []).push(o); });
     // Showcase marks (224): who is an academy referee, and who has an email
     // on file. Asked once; without 224 the lists are empty and nothing is marked.
+    await loadPosts();
     if (C.lean && !S.marks) {
       S.marks = { academy: {}, signin: {}, ok: false };
       try {
@@ -2909,7 +2925,21 @@
     var h = new Date(g.kickoff).getHours();
     return block === 'am' ? h < 12 : h >= 12;
   }
+  // Showcase posts (225): which fields this coach covers in each time slot.
+  // The same plan runs every day; a slot lasts until the next one starts.
+  async function loadPosts() {
+    if (!C.lean || S.posts) return;
+    S.posts = [];
+    try { var r = await sb.from('showcase_posts').select('starts,ends,fields').eq('person_id', S.me.person_id).order('starts'); if (!r.error) S.posts = r.data || []; } catch (e) {}
+  }
+  function hhmmET(iso) { try { return new Date(iso).toLocaleTimeString('en-GB', { timeZone: C.tz || 'America/New_York', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  function postOf(g) {
+    var hm = hhmmET(g.kickoff);
+    return (S.posts || []).filter(function (p) { return (p.fields || []).indexOf(g.field) >= 0 && hm >= String(p.starts).slice(0, 5) && hm < String(p.ends).slice(0, 5); })[0] || null;
+  }
+  function slotLabel(tm) { var p = String(tm).split(':'), h = +p[0], m = p[1] || '00'; return ((h + 11) % 12 + 1) + ':' + m + ' ' + (h < 12 ? 'AM' : 'PM'); }
   function isMyField(g) {
+    if (C.lean) return !!postOf(g);
     return (S.coach.mine || []).some(function (m) { return m.venue === g.venue && inBlock(g, m.block) && (!(m.fields || []).length || m.fields.indexOf(g.field) >= 0); });
   }
   // Showcase: a gold star marks an academy referee. Leadership also sees who
@@ -2995,22 +3025,23 @@
     // Showcase: thirty-odd games a day read as one long wall. One fold per
     // kickoff time, fields in number order inside it, the next slot open.
     var fieldNo = function (g) { var m = String(g.field || '').match(/(\d+)/); return m ? +m[1] : 999; };
-    var slotFolds = function (list) {
+    var slotFolds = function (list, openFirst) {
       var slots = {}, order = [];
       list.slice().sort(function (a, b) { return (new Date(a.kickoff) - new Date(b.kickoff)) || (fieldNo(a) - fieldNo(b)); }).forEach(function (g) {
         var k = clock(g.kickoff); if (!slots[k]) { slots[k] = []; order.push(k); } slots[k].push(g);
       });
       return order.map(function (k, i) {
         return fold('coach-slot-' + coachDay() + '-' + k, k, slots[k].length + ' ' + t(slots[k].length === 1 ? 'cmapGame' : 'cmapGames'),
-          '<div class="list" style="padding-top:0">' + slots[k].map(function (g) { return rowOfGame(g, true); }).join('') + '</div>', i === 0);
+          '<div class="list" style="padding-top:0">' + slots[k].map(function (g) { return rowOfGame(g, true); }).join('') + '</div>', i === 0 && openFirst !== false);
       }).join('');
     };
+    var myAhead = C.lean ? games.filter(function (g) { return gameState(g) !== 'done' && isMyField(g); }).sort(function (a, b) { return new Date(a.kickoff) - new Date(b.kickoff); }) : [];
     var played = games.filter(function (g) { return gameState(g) === 'done'; }), ahead = games.filter(function (g) { return gameState(g) !== 'done'; });
     var privHtml = C.lean && iCan('private_notes') ? fold('coach-priv', t('privList'), (S.coach.priv || []).length, (S.coach.priv || []).length ? (S.coach.priv || []).map(function (p) {
       return '<div class="note"><div class="who">' + esc(p.author_name || '') + (p.about_name ? ' ' + esc(t('privAbout')) + ' ' + esc(p.about_name) : '') + '</div><div class="hint">' + esc(dayLong(String(p.created_at).slice(0, 10))) + ', ' + esc(clock(p.created_at)) + (p.context ? '. ' + esc(p.context) : '') + '</div><div class="text" style="white-space:pre-wrap">' + esc(p.body || '') + '</div></div>';
     }).join('') : '<div class="hint">' + esc(t('privNone')) + '</div>', true) : '';
-    $('coachGames').innerHTML = privHtml + (C.lean ? '<div id="coachMap"></div>' : '') + (games.length ? '<div class="pad hint" style="padding-top:12px">' + (C.lean ? '<span class="acadname">' + STAR + '</span> ' + esc(t('acadMeans')) + (S.marks && S.marks.ok && iCan('private_notes') ? ' ' + esc(t('noEmailMeans')) : '') : esc(t('redMeans'))) + ((S.coach.mine || []).length ? ' ' + esc(t('goldMeans')) : '') + '</div>' : '') +
-      (C.lean ? slotFolds(ahead) : '<div class="list">' + ahead.map(rowOfGame).join('') + '</div>') +
+    $('coachGames').innerHTML = privHtml + (C.lean ? '<div id="coachMap"></div>' : '') + (games.length ? '<div class="pad hint" style="padding-top:12px">' + (C.lean ? '<span class="acadname">' + STAR + '</span> ' + esc(t('acadMeans')) + (S.marks && S.marks.ok && iCan('private_notes') ? ' ' + esc(t('noEmailMeans')) : '') : esc(t('redMeans'))) + (!C.lean && (S.coach.mine || []).length ? ' ' + esc(t('goldMeans')) : '') + '</div>' : '') +
+      (C.lean ? (myAhead.length ? '<div class="disp h2">' + esc(t('myGames')) + '</div><div class="pad hint" style="padding-bottom:8px">' + esc(t('myGamesHint')) + '</div><div class="list" style="padding-top:0">' + myAhead.map(rowOfGame).join('') + '</div><div class="disp h2" style="margin-top:18px">' + esc(t('otherGames')) + '</div>' : '') + slotFolds(ahead.filter(function (g) { return myAhead.indexOf(g) < 0; }), !myAhead.length) : '<div class="list">' + ahead.map(rowOfGame).join('') + '</div>') +
       (played.length ? fold('coach-played', t('playedGames'), played.length, '<div class="list" style="padding-top:0">' + played.map(rowOfGame).join('') + '</div>', !ahead.length) : '');
     if (C.lean) coachMap(games, rowOfGame);
   }
