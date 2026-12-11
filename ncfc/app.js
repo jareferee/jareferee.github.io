@@ -1,4 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
+// 2026-12-11 (a: Showcase coaches can save a note for later, only they see it; the game screen lists their saved notes by official and puts them in the note box to clean up and publish; saved notes not yet published show on Coaching; needs 233, hidden until it has run. The cleanup hint says what note-clean v6 does at an event: fixes and tidies, adds nothing)
 // 2026-12-10 (i: the last red no-feedback line on the game screen is plain text on the Showcase; h: owner's sign-in codes on Your day, read out at the field, no email needed; g: the coaches' plan is per day, not every day; f: each coach's fields by time slot on Your day, and their games first on Coaching; e: a gold star marks academy referees, the red no-feedback names are gone, leadership sees who has no email; Field 23 on the map; d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
 // 2026-12-10 (b: View as shows that person's welcome note and their Showcase screens, not the owner's; a: walk-through polish: home tile wording fits, "Seen 3 times, last Thursday")
 // 2026-12-09 (g: what other coaches already said is compiled the same way, one block per coach; f: a Showcase referee reads feedback by game, one card per coach with everything that coach wrote, one comment back per coach; e: at the Showcase a crew row has one thing to tap, the row; the Colorado referee card and its badges are not offered; d: at the Showcase everyone, the owner included, gets the coach's screens only (owner link at the foot brings the rest back); private notes tile for the leadership; the park map redrawn to look like the venue's own; c: the cleanup coaches the note the Colorado way (note-clean v5), tap a field on the venue map to see its games and write feedback; b: private notes from a coach to the referee leadership, 209; a: Showcase coaches speak a note, the cleanup tidies it, they read both side by side and publish; referees can write back on a note, 208)
@@ -21,7 +22,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.10-i';
+  var VERSION = '2026.12.11-a';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -2898,6 +2899,7 @@
     // Showcase marks (224): who is an academy referee, and who has an email
     // on file. Asked once; without 224 the lists are empty and nothing is marked.
     await loadPosts(day);
+    await loadJots();
     if (C.lean && !S.marks) {
       S.marks = { academy: {}, signin: {}, ok: false };
       try {
@@ -2992,6 +2994,28 @@
     }
     S.posts = S.postsBy[day];
   }
+  // Showcase saved notes (233): the coach's own notebook. Only the author
+  // can read them and nothing in them reaches a referee. Without 233 the
+  // read fails, jotsOff is set and nothing about saving is offered.
+  async function loadJots() {
+    if (!C.lean) return;
+    var r = null;
+    try { r = await sb.from('showcase_jots').select('id,game_id,game_label,slot,ref_name,body,created_at').eq('person_id', S.me.person_id).is('used_at', null).order('created_at'); } catch (e) { r = null; }
+    if (!r || r.error) { S.jotsOff = true; return; }
+    S.jotsOff = false; S.jots = r.data || [];
+  }
+  function jotsOf(gameId) { return S.jotsOff ? [] : (S.jots || []).filter(function (j) { return String(j.game_id) === String(gameId); }); }
+  function jotsHtml(g) {
+    var mine = jotsOf(g.game_id);
+    if (!mine.length) return '';
+    return '<div class="card" id="jotsCard" style="gap:10px;border-color:var(--gold)"><b>' + esc(t('jotsTitle')) + ' (' + mine.length + ')</b><div class="hint">' + esc(t('jotsHint')) + '</div>' +
+      ['cr', 'ar1', 'ar2', 'fourth', 'crew'].filter(function (k) { return mine.some(function (j) { return j.slot === k; }); }).map(function (k) {
+        var list = mine.filter(function (j) { return j.slot === k; }), can = k === 'crew' || !!g[k];
+        return '<div class="jotgrp"><div><b>' + esc(k === 'crew' ? t('wholeCrew') : (g[k] || list[0].ref_name || '')) + '</b>' + (k === 'crew' ? '' : ' <span class="hint">' + esc(t('role.' + k)) + '</span>') + '</div>' +
+          list.map(function (j) { return '<div class="jot"><div class="jotbody"><span class="hint">' + esc(clock(j.created_at)) + '</span><div style="white-space:pre-wrap">' + esc(j.body) + '</div></div><button class="linkbtn" type="button" data-jotdel="' + esc(j.id) + '">' + esc(t('jotRemove')) + '</button></div>'; }).join('') +
+          (can ? '<button class="btn outline small" type="button" data-jotuse="' + k + '">' + esc(t('jotUse')) + '</button>' : '') + '</div>';
+      }).join('') + '</div>';
+  }
   function hhmmET(iso) { try { return new Date(iso).toLocaleTimeString('en-GB', { timeZone: C.tz || 'America/New_York', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
   function postOf(g) {
     var hm = hhmmET(g.kickoff);
@@ -3041,7 +3065,10 @@
     var upcomingCard = upcoming.length ? '<div class="card" style="gap:4px"><b>' + esc(t('comingUp')) + '</b>' + upcoming.map(function (g) { return '<div>' + esc(dayLong(g.date)) + ', ' + esc(clock(g.kickoff)) + ', ' + esc(g.venue || '') + (g.field ? ', ' + esc(g.field) : '') + ' <span class="hint">' + esc(t('fromAssignr')) + '</span></div>'; }).join('') + '</div>' : '';
     var myEvalsFold = (S.coach.myEvals || []).length ? fold('myevals', t('myEvalsTitle'), S.coach.myEvals.length, '<div class="list">' + S.coach.myEvals.map(function (e) { return '<a class="item" href="#eval/' + e.id + '"><div><b>' + esc(e.ref_name || '') + '</b>' + (e.slot ? ' <span class="pill">' + ({ ar1: 'AR1', ar2: 'AR2', fourth: '4TH' }[e.slot] || esc(e.slot)) + '</span>' : '') + ' <span class="pill' + (e.status === 'complete' && (!e.report || e.report_status === 'approved') ? ' ok' : e.report_status === 'returned' ? ' bad' : '') + '">' + esc(e.status === 'complete' ? (e.report ? t('evalRs.' + (e.report_status || 'draft')) : t('evalComplete')) : t('evalInProgress')) + '</span>' + (e.paid_at ? ' <span class="pill ok">' + esc(t('evalPaidPill')) + '</span>' : (e.status === 'complete' && (e.report_status === 'submitted' || e.report_status === 'approved') ? ' <span class="pill">' + esc(t('evalAwaitPay')) + '</span>' : '')) + evalDuePill(e) + '<br><span class="hint">' + (e.home ? '<b>' + esc((e.gnum && e.gnum !== '1' ? e.gnum + ' \u00b7 ' : '') + e.home + ' v ' + (e.away || '')) + '</b><br></span><span class="hint">' : '') + esc(e.game_date ? dayLong(e.game_date) : '') + (e.venue ? ', ' + esc(e.venue) : '') + (e.competition ? ', ' + esc(e.competition) : '') + '</span></div><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>'; }).join('') + '</div>', (S.coach.myEvals || []).some(function (e) { return !e.report || e.report_status === 'returned' || (!e.report_status && e.report); })) : '';
     var startEvalBtn = iCan('evaluations') ? '<div class="pad no-print" style="padding-top:8px"><a class="btn outline" href="evaluator.html" style="width:100%">' + esc(t('startEval')) + '</a></div>' : '';
-    expected = wbHtml() + evalsCard + expected + upcomingCard + startEvalBtn + myEvalsFold;
+    var jg = {}, jgOrder = [];
+    if (C.lean && !S.jotsOff) (S.jots || []).forEach(function (j) { var k = String(j.game_id); if (!jg[k]) { jg[k] = { n: 0, label: j.game_label || '' }; jgOrder.push(k); } jg[k].n++; });
+    var jotsWaiting = jgOrder.length ? '<div class="card" style="border-color:var(--gold);gap:6px"><b>' + esc(t('jotsWaiting')) + '</b>' + jgOrder.map(function (k) { return '<div><a class="refname" href="#coach/game/' + esc(k) + '">' + esc(jg[k].label) + '</a> <span class="pill">' + esc(t('jotPill').replace('{n}', jg[k].n)) + '</span></div>'; }).join('') + '<div class="hint">' + esc(t('jotsWaitingHint')) + '</div></div>' : '';
+    expected = wbHtml() + jotsWaiting + evalsCard + expected + upcomingCard + startEvalBtn + myEvalsFold;
     var availability = availCalHtml();
     expected = expected + availability;
     var vCount = {}; S.coach.games.forEach(function (g) { if (g.venue) vCount[g.venue] = (vCount[g.venue] || 0) + 1; });
@@ -3080,7 +3107,7 @@
         if (C.lean) return markName(g[k]);
         return (none ? '<span style="color:var(--red);font-weight:700">' : '<span>') + esc(g[k]) + '</span>';
       }).join(', ');
-      return '<a class="item' + (isMyField(g) ? ' mine' : '') + '" href="#coach/game/' + esc(g.game_id) + '"><div><div class="when"><div class="disp">' + esc(byField === true ? (g.field || '') : clock(g.kickoff)) + '</div><div class="sub">' + esc(byField === true ? '' : (g.field || '') + ', ') + esc(g.age_group || '') + (isMyField(g) ? ', <b>' + esc(t('yours')) + '</b>' : '') + '</div></div><div class="hint">' + crew + '</div></div><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>';
+      return '<a class="item' + (isMyField(g) ? ' mine' : '') + '" href="#coach/game/' + esc(g.game_id) + '"><div><div class="when"><div class="disp">' + esc(byField === true ? (g.field || '') : clock(g.kickoff)) + '</div><div class="sub">' + esc(byField === true ? '' : (g.field || '') + ', ') + esc(g.age_group || '') + (isMyField(g) ? ', <b>' + esc(t('yours')) + '</b>' : '') + (jotsOf(g.game_id).length ? ' <span class="pill">' + esc(t('jotPill').replace('{n}', jotsOf(g.game_id).length)) + '</span>' : '') + '</div></div><div class="hint">' + crew + '</div></div><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>';
     };
     // Showcase: thirty-odd games a day read as one long wall. One fold per
     // kickoff time, fields in number order inside it, the next slot open.
@@ -3128,9 +3155,10 @@
       '<div class="disp h2">' + esc(t('crewPick')) + '</div><div class="pad hint" style="padding-bottom:6px">' + esc(t('crewPickHint')) + '</div>' +
       crew.map(function (k) { return '<div class="crewbtn' + (S.coach.ref === k ? ' on' : '') + '" role="button" tabindex="0" data-crew="' + k + '"><span><span class="t">' + (C.lean ? markName(g[k]) : esc(g[k])) + '</span><br><span class="s">' + esc(t('role.' + k)) + '. ' + seenLine(g[k]) + '</span></span><span style="display:flex;align-items:center;gap:8px;flex-shrink:0"><span class="pill" style="background:var(--navy);color:var(--surface)">' + esc(S.coach.ref === k ? t('writingFor') : t('tapToNote')) + '</span>' + (C.lean ? '' : '<a class="btn outline small" href="#ref/' + encodeURIComponent(g[k]) + '" style="min-height:36px;padding:0 10px;font-size:13px" onclick="event.stopPropagation()">' + esc(t('refCardTitle')) + '</a>') + '</span></div>'; }).join('') +
       (C.lean && crew.length > 1 ? '<div class="crewbtn' + (whole ? ' on' : '') + '" role="button" tabindex="0" data-crew="crew"><span><span class="t">' + esc(t('wholeCrew')) + '</span><br><span class="s">' + esc(t('wholeCrewHint')) + '</span></span><span class="pill" style="background:var(--navy);color:var(--surface);flex-shrink:0">' + esc(whole ? t('writingFor') : t('tapToNote')) + '</span></div>' : '') +
+      (C.lean ? jotsHtml(g) : '') +
       (S.coach.ref ? (whole ? '' : priorNotesHtml(g[S.coach.ref])) + '<div class="card" id="noteCard" style="gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for="noteText" style="font-weight:700">' + esc(t('noteLabel')) + '</label>' + (Mic.ok() ? '<button class="btn outline small" id="micBtn" type="button" aria-pressed="false">' + esc(t('micTalk')) + '</button>' : '') + '</div>' +
         '<textarea id="noteText" placeholder="' + esc(t('notePlaceholder')) + '"></textarea><div class="hint" id="micHint">' + esc(Mic.ok() ? t('micHint') : t('micKeyboard')) + '</div>' +
-        (C.lean ? '<div id="writeBtns" class="stack"><button class="btn primary" id="cleanNote">' + esc(t('cleanBtn')) + '</button><button class="btn outline" id="saveNote">' + esc(t('ownWords')) + '</button></div><div id="cleanBox" hidden></div>'
+        (C.lean ? '<div id="writeBtns" class="stack"><button class="btn primary" id="cleanNote">' + esc(t('cleanBtn')) + '</button><button class="btn outline" id="saveNote">' + esc(t('ownWords')) + '</button>' + (S.jotsOff ? '' : '<button class="btn outline" id="jotSave" type="button">' + esc(t('jotSave')) + '</button>') + '</div><div id="cleanBox" hidden></div>'
                 : '<button class="btn primary" id="saveNote">' + esc(t('saveNote')) + '</button>') + '<div class="msg" id="noteMsg" hidden></div>' +
         (C.lean ? '' : '<div class="hint" style="font-weight:700">' + esc(t('areaLabel')) + '</div><div class="chips">' + AREAS.map(function (a) { return '<button class="chip-btn' + (S.coach.area === a ? ' on' : '') + '" data-area="' + a + '">' + esc(t('areas.' + a)) + '</button>'; }).join('') + '</div>') +
 
@@ -3151,8 +3179,48 @@
       if (iCan('private_notes')) (S.coach.priv = S.coach.priv || []).unshift({ author_name: S.me.first_name + ' ' + S.me.last_name, about_name: about, context: ctx, body: body, created_at: new Date().toISOString() });
     };
     var mb = $('micBtn'); if (mb) mb.onclick = function () { Mic.toggle($('noteText'), mb, $('micHint')); };
-    $('coachGameBody').querySelectorAll('[data-crew]').forEach(function (b) { var pick = function () { S.coach.ref = b.getAttribute('data-crew'); S.coach.area = null; S.coach.nudged = false; renderCoachGame(id); var ta = $('noteText'); if (ta) ta.focus(); }; b.onclick = pick; b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }; });
+    $('coachGameBody').querySelectorAll('[data-crew]').forEach(function (b) { var pick = function () { S.coach.ref = b.getAttribute('data-crew'); S.coach.area = null; S.coach.nudged = false; S.coach.jotUse = null; renderCoachGame(id); var ta = $('noteText'); if (ta) ta.focus(); }; b.onclick = pick; b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }; });
     $('coachGameBody').querySelectorAll('[data-area]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-area'); S.coach.area = S.coach.area === a ? null : a; $('coachGameBody').querySelectorAll('[data-area]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-area') === S.coach.area); }); }; });
+    // Saved notes: "Put these in the note box" picks that official and loads
+    // their saved notes, oldest first, one per line. They stay saved until
+    // the note is published. Remove deletes one. What is typed survives a redraw.
+    var ju = S.coach.jotUse;
+    if (ju && (ju.game !== String(g.game_id) || ju.slot !== S.coach.ref)) ju = S.coach.jotUse = null;
+    if (ju && !ju.put && $('noteText')) { $('noteText').value = ju.text; ju.put = true; $('noteCard').scrollIntoView({ block: 'nearest' }); }
+    var redrawKeep = function () { var ta0 = $('noteText'), keep = ta0 ? ta0.value : ''; renderCoachGame(id); var ta1 = $('noteText'); if (ta1 && keep) ta1.value = keep; };
+    var bindJots = function () {
+      $('coachGameBody').querySelectorAll('[data-jotuse]').forEach(function (b) { b.onclick = function () {
+        var k = b.getAttribute('data-jotuse'), list = jotsOf(g.game_id).filter(function (j) { return j.slot === k; });
+        Mic.stop();
+        S.coach.ref = k; S.coach.area = null;
+        S.coach.jotUse = { game: String(g.game_id), slot: k, ids: list.map(function (j) { return j.id; }), text: list.map(function (j) { return j.body; }).join('\n') };
+        renderCoachGame(id); var ta = $('noteText'); if (ta) ta.focus();
+      }; });
+      $('coachGameBody').querySelectorAll('[data-jotdel]').forEach(function (b) { b.onclick = async function () {
+        var jid = b.getAttribute('data-jotdel'); b.disabled = true;
+        var rd = null; try { rd = await sb.from('showcase_jots').delete().eq('id', jid); } catch (e) { rd = null; }
+        if (!rd || rd.error) { b.disabled = false; return; }
+        S.jots = (S.jots || []).filter(function (j) { return String(j.id) !== String(jid); });
+        if (S.coach.jotUse) S.coach.jotUse.ids = S.coach.jotUse.ids.filter(function (x) { return String(x) !== String(jid); });
+        redrawKeep();
+      }; });
+    };
+    bindJots();
+    var jsv = $('jotSave');
+    if (jsv) jsv.onclick = async function () {
+      var text = ($('noteText').value || '').trim();
+      if (!text) { $('noteText').focus(); return; }
+      Mic.stop(); jsv.disabled = true;
+      var was = S.coach.jotUse, ri = null;
+      try { ri = await sb.from('showcase_jots').insert({ org_id: S.me.org_id, person_id: S.me.person_id, game_id: String(g.game_id), game_label: dayShort(g.date) + ', ' + (g.field || '') + ', ' + clock(g.kickoff), slot: S.coach.ref, ref_name: whole ? '' : g[S.coach.ref], body: text.slice(0, 6000) }); } catch (e) { ri = null; }
+      if (!ri || ri.error) { jsv.disabled = false; say('noteMsg', t(navigator.onLine ? 'jotFail' : 'noteFailed'), 'bad'); return; }
+      // Saving again after "Put these in the note box" replaces the ones that were loaded.
+      if (was && was.ids.length) { try { await sb.from('showcase_jots').update({ used_at: new Date().toISOString() }).in('id', was.ids); } catch (e2) {} }
+      S.coach.jotUse = null;
+      await loadJots();
+      renderCoachGame(id);
+      if ($('noteMsg')) say('noteMsg', t('jotSaved'), 'ok');
+    };
     // Showcase: speak or type, let the cleanup tidy it, read both side by
     // side, change the clean version if needed, then publish. Nothing is
     // saved and nothing reaches the referee until a Publish button.
@@ -3233,6 +3301,13 @@
           S.coach.notes.unshift(row);
           if (C.lean) { var sk = key(g[k]); (S.coach.seen[sk] = S.coach.seen[sk] || []).unshift(row); }
         });
+        var used = S.coach.jotUse;
+        if (used && used.game === String(g.game_id) && used.slot === S.coach.ref && used.ids.length) {
+          S.jots = (S.jots || []).filter(function (j) { return used.ids.indexOf(j.id) < 0; });
+          sb.from('showcase_jots').update({ used_at: nowIso }).in('id', used.ids).then(function () {}, function () {});
+          var jc = $('jotsCard'); if (jc) { jc.outerHTML = jotsHtml(g) || '<span></span>'; bindJots(); }
+        }
+        S.coach.jotUse = null;
         $('noteCard').innerHTML = '<div class="btn done"><span class="disp">' + esc(t('noteSaved')) + '</span><small>' + esc(refName) + ', ' + esc(clock(new Date().toISOString())) + '</small></div><div class="hint">' + esc(t(C.lean ? 'noteSavedNow' : 'noteSavedHint')) + '</div><button class="btn outline" id="anotherRef">' + esc(t('another')) + '</button>';
         $('anotherRef').onclick = function () { S.coach.ref = null; S.coach.area = null; renderCoachGame(id); };
       } catch (e) {

@@ -689,3 +689,9 @@ body.tabbed .screen { padding-bottom: 84px; }
 .postline span { font-weight: 700; font-size: 16px; }
 #myPosts { grid-column: 1 / -1; width: 100%; flex-basis: 100%; order: -1; }
 #myPosts .card { margin: 0; }
+
+/* 2026-12-11: a coach's saved notes on the game screen */
+.jotgrp { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.jot { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--note); }
+.jot .jotbody { min-width: 0; font-size: 16px; line-height: 1.4; }
+.jot .linkbtn { flex-shrink: 0; min-height: 44px; padding: 0 6px; font-size: 14px; color: var(--muted); }
