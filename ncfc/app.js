@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-13 (d: Showcase film room: a coach adds film clips (a label and a link to the film) for one official on a game; the referee finds theirs at the top of Notes; needs 239, hidden until it has run; c: Showcase Coaching: the day picker shows every day of the event, past days included; Find a referee lists every game an official has worked here by day, with kickoff, field and position, each opening the game; b: My notes, editing a published note: Clean what I wrote again runs the current cleanup on the coach's original words and puts the result in the edit box to check and save; nothing is saved until Save the change; a: Showcase Coaching, on a day with no field plan for the coach: academy games first (any game with an academy referee on the crew), in their time folds, then every other game)
+// 2026-12-13 (e: Showcase: Tournament in review (#recap), the whole event for an administrator and each official's own; a photo of handwritten notes is read into drafts on the game screen (needs the note-photo function, says so until it is deployed); a sign-in code that hits a clock mismatch is asked for again by itself, and a sign-in whose record could not be read says so and tries again instead of saying no record carries the email; d: Showcase film room: a coach adds film clips (a label and a link to the film) for one official on a game; the referee finds theirs at the top of Notes; needs 239, hidden until it has run; c: Showcase Coaching: the day picker shows every day of the event, past days included; Find a referee lists every game an official has worked here by day, with kickoff, field and position, each opening the game; b: My notes, editing a published note: Clean what I wrote again runs the current cleanup on the coach's original words and puts the result in the edit box to check and save; nothing is saved until Save the change; a: Showcase Coaching, on a day with no field plan for the coach: academy games first (any game with an academy referee on the crew), in their time folds, then every other game)
 // 2026-12-12 (b: version number only, to match the number given to the coaches this morning; no change to how anything works)
 // 2026-12-11 (b: a Showcase coach can edit a note after publishing it, from My notes (needs 234, hidden until it has run; a whole-crew note changes for the whole crew); in the side-by-side view the coach's own words are editable too, and Publish my own words publishes them as edited; a: Showcase coaches can save a note for later, only they see it; the game screen lists their saved notes by official and puts them in the note box to clean up and publish; saved notes not yet published show on Coaching; needs 233, hidden until it has run. The cleanup hint says what note-clean v6 does at an event: fixes and tidies, adds nothing)
 // 2026-12-10 (i: the last red no-feedback line on the game screen is plain text on the Showcase; h: owner's sign-in codes on Your day, read out at the field, no email needed; g: the coaches' plan is per day, not every day; f: each coach's fields by time slot on Your day, and their games first on Coaching; e: a gold star marks academy referees, the red no-feedback names are gone, leadership sees who has no email; Field 23 on the map; d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
@@ -24,7 +24,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.13-d';
+  var VERSION = '2026.12.13-e';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -419,9 +419,24 @@
       page++;
     }
   }
+  // A failed read is not "no record". With a working session the read is
+  // tried three times, a few seconds apart, with a fresh token: the server
+  // sometimes refuses a token for a moment ("JWT issued at future") and a
+  // short wait clears it. ME_ERR carries the reason to the sign-in screen.
+  var ME_ERR = '';
   async function loadMe() {
+    ME_ERR = '';
     var who = await sb.rpc('whoami');
-    if (who.error || !who.data) return null;
+    if (who.error) {
+      var has = false; try { var s0 = await sb.auth.getSession(); has = !!(s0.data && s0.data.session); } catch (e) {}
+      for (var tries = 0; has && who.error && tries < 2; tries++) {
+        await new Promise(function (ok) { setTimeout(ok, 2500); });
+        try { await sb.auth.refreshSession(); } catch (e) {}
+        who = await sb.rpc('whoami');
+      }
+      if (who.error) { if (has) ME_ERR = String(who.error.message || 'error'); return null; }
+    }
+    if (!who.data) return null;
     var names = await sb.rpc('my_name_keys');
     who.data.nameKeys = (names.data || []).map(function (r) { return typeof r === 'string' ? r : r.my_name_keys; });
     return who.data;
@@ -2584,6 +2599,7 @@
     // Fetched once per person: View as shows that person's notes, not the owner's.
     if (C.lean && S.welcomeFor !== String(S.me.person_id)) { S.welcomeFor = String(S.me.person_id); S.welcome = null; sb.from('person_notes').select('title,body,signed').order('id').then(function (r) { S.welcome = (r && r.data) || []; var el = $('welcomeNote'); if (el) el.innerHTML = welcomeHtml(); }); }
     var wn = $('welcomeNote'); if (wn) wn.innerHTML = welcomeHtml();
+    var rce = $('recapEntry'); if (rce) rce.innerHTML = C.lean ? '<a class="rowbtn" href="#recap" style="margin-top:10px;border-color:var(--gold)"><span><span class="t">' + esc(t('rcTitle')) + '</span><br><span class="s">' + esc(t(rcAdmin() ? 'rcEntryAdmin' : 'rcEntry')) + '</span></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>' : '';
     $('bulletins').innerHTML = (coachedHere && !C.lean ? '<div class="bulletin"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="9" stroke="currentColor" stroke-width="2"></circle><path d="M7 11.5l3 3 5-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg><div class="text">' + esc(t('coachHereToday')) + ' <a href="#" id="badgeLink">' + esc(t('lanyard')) + '</a><div id="badgeBox" hidden style="margin-top:8px"><img src="assets/badge.png" alt="" style="width:130px;border-radius:8px"><div class="hint">' + esc(t('badgeCaption')) + '</div></div></div></div>' : '') + S.bulletins.slice(0, 2).map(function (b) {
       return '<div class="bulletin"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="9" stroke="currentColor" stroke-width="2"></circle><path d="M11 6v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path><circle cx="11" cy="15.5" r="1.2" fill="currentColor"></circle></svg><div class="text">' + (b.title ? '<b>' + esc(b.title) + '</b> ' : '') + esc(b.body || '') + ' <span>' + esc(t('fromState')) + '.</span></div></div>';
     }).join('');
@@ -2737,6 +2753,131 @@
     };
   }
 
+
+  // ── Tournament in review (Showcase, #recap) ──────────────────────
+  // One read of the event's games and published notes; row security decides
+  // what comes back (a referee gets their own notes, a coach every note).
+  // An administrator sees the whole event and can open any official's own
+  // review at #recap/<name>; everyone else sees their own.
+  var RC = { data: null, forId: null, at: 0 };
+  function rcAdmin() { return !!(S.me && S.me.real_admin && !S.me.previewing); }
+  function rcBody(n) {
+    var b = String(n.final_note || n.cleaned_note || n.public_notes || '').trim(), crew = false;
+    [L.en.wholeCrewPrefix, L.es.wholeCrewPrefix].forEach(function (pre) { if (pre && b.indexOf(pre) === 0) { crew = true; b = b.slice(pre.length).trim(); } });
+    return { text: b, crew: crew };
+  }
+  async function loadRecap() {
+    if (RC.data && RC.forId === String(S.me.person_id) && Date.now() - RC.at < 60000) return;
+    var out = { games: [], notes: [], replies: null, err: false };
+    try {
+      var gr = await fetchAll(function () { return sb.from('games').select('game_id,date,kickoff,field,age_group,competition,home,away,cr,ar1,ar2,fourth,status').not('status', 'in', '(C,X,canceled_no_pay)').order('kickoff'); });
+      if (gr && !gr.error) out.games = gr.data || []; else out.err = true;
+    } catch (e) { out.err = true; }
+    try {
+      var nr = await fetchAll(function () { return sb.from('observations').select('id,ref_name,observer,rater_role,public_notes,cleaned_note,final_note,cleanup_status,game_id,created_at').in('cleanup_status', ['approved', 'edited']).order('created_at'); });
+      if (nr && !nr.error) out.notes = nr.data || []; else out.err = true;
+    } catch (e) { out.err = true; }
+    try { var rr = await fetchAll(function () { return sb.from('note_replies').select('obs_id').order('obs_id'); }); if (rr && !rr.error) { out.replies = {}; (rr.data || []).forEach(function (x) { out.replies[String(x.obs_id)] = 1; }); } } catch (e) {}
+    if (!S.clips) { try { await loadClips(); } catch (e) {} }
+    if (!S.marks) {
+      S.marks = { academy: {}, signin: {}, ok: false };
+      try { var mk = await sb.rpc('showcase_marks'); if (!mk.error && mk.data) { (mk.data.academy || []).forEach(function (k2) { S.marks.academy[k2] = 1; }); (mk.data.signin || []).forEach(function (k2) { S.marks.signin[k2] = 1; }); S.marks.ok = (mk.data.signin || []).length > 0; } } catch (e) {}
+    }
+    RC.data = out; RC.forId = String(S.me.person_id); RC.at = Date.now();
+  }
+  // Everything counted once: officials by name, coaches by name, days by the game's date.
+  function rcIndex() {
+    var D = RC.data, gi = {}, offs = {}, coaches = {}, days = {};
+    D.games.forEach(function (g) {
+      gi[String(g.game_id)] = g;
+      var dd = days[g.date] = days[g.date] || { date: g.date, games: 0, noted: {}, notes: {}, coaches: {} };
+      dd.games++;
+      ['cr', 'ar1', 'ar2', 'fourth'].forEach(function (k) { var n = g[k]; if (!n || /^(tbd|open|none)$/i.test(String(n).trim())) return; var kk = key(n); (offs[kk] = offs[kk] || { name: n, games: [], notes: [], from: {} }).games.push({ g: g, pos: k }); });
+    });
+    D.notes.forEach(function (n) {
+      var g = gi[String(n.game_id)], b = rcBody(n), ck = key(n.observer), uniq = ck + '|' + n.game_id + '|' + (b.crew ? b.text : n.id);
+      var o = offs[key(n.ref_name)]; if (!o) o = offs[key(n.ref_name)] = { name: n.ref_name, games: [], notes: [], from: {} };
+      o.notes.push(n); o.from[ck] = 1;
+      var c = coaches[ck] = coaches[ck] || { name: n.observer, role: n.rater_role || '', uniq: {}, games: {}, refs: {}, own: 0, rows: 0 };
+      if (!c.role && n.rater_role) c.role = n.rater_role;
+      c.uniq[uniq] = 1; c.games[String(n.game_id)] = 1; c.refs[key(n.ref_name)] = 1; c.rows++; if (!String(n.cleaned_note || '').trim()) c.own++;
+      var date = g ? g.date : String(n.created_at || '').slice(0, 10), dd = days[date] = days[date] || { date: date, games: 0, noted: {}, notes: {}, coaches: {} };
+      dd.noted[String(n.game_id)] = 1; dd.notes[uniq] = 1; dd.coaches[ck] = 1;
+    });
+    return { gi: gi, offs: offs, coaches: coaches, days: Object.keys(days).sort().map(function (k) { return days[k]; }) };
+  }
+  function rcStat(n, label, cls) { return '<div class="stat' + (cls ? ' ' + cls : '') + '"><b>' + esc(String(n)) + '</b><i>' + esc(label) + '</i></div>'; }
+  function rcPerson(I, keys, name) {
+    var games = [], notes = [], from = {};
+    Object.keys(I.offs).forEach(function (k) { if (keys.indexOf(k) < 0) return; games = games.concat(I.offs[k].games); notes = notes.concat(I.offs[k].notes); });
+    notes.forEach(function (n) { from[key(n.observer)] = 1; });
+    var clips = (S.clips || []).filter(function (c) { return keys.indexOf(c.ref_key) >= 0; });
+    if (!games.length && !notes.length && !clips.length) return '';
+    var pos = { cr: 0, ar1: 0, ar2: 0, fourth: 0 }; games.forEach(function (x) { pos[x.pos]++; });
+    var roles = [[pos.cr, 'rcAsRef'], [pos.ar1 + pos.ar2, 'rcAsAr'], [pos.fourth, 'rcAsFourth']].filter(function (x) { return x[0]; }).map(function (x) { return x[0] + ' ' + t(x[1]); }).join(', ');
+    var byDate = {}, order = [];
+    games.forEach(function (x) { if (!byDate[x.g.date]) { byDate[x.g.date] = []; order.push(x.g.date); } byDate[x.g.date].push(x); });
+    var loose = notes.filter(function (n) { return !games.some(function (x) { return String(x.g.game_id) === String(n.game_id); }); });
+    var noteCards = function (list) {
+      var by = {}, ord = [];
+      list.forEach(function (n) { var ck = key(n.observer); if (!by[ck]) { by[ck] = { n: n, items: [] }; ord.push(ck); } by[ck].items.push(n); });
+      return ord.map(function (ck) { var c = by[ck]; return '<div class="note fbcoach"><div class="fbcoach-h"><b>' + esc(c.n.observer || '') + '</b>' + (c.n.rater_role ? '<span>' + esc(c.n.rater_role) + '</span>' : '') + '</div>' + c.items.map(function (n) { var b = rcBody(n); return '<div class="fbitem">' + (b.crew ? '<div class="fbitem-h"><span class="pill">' + esc(t('wholeCrew')) + '</span></div>' : '') + '<div class="fbtext">' + esc(b.text || t('noteNoText')) + '</div></div>'; }).join('') + '</div>'; }).join('');
+    };
+    return '<div class="pad" style="padding-top:14px"><div class="disp h2" style="padding:0">' + esc(name) + '</div>' + (roles ? '<div class="lead">' + esc(roles) + '</div>' : '') + '</div>' +
+      '<div class="stats">' + rcStat(games.length, t('rcGames')) + rcStat(notes.length, t('rcNotesGot')) + rcStat(Object.keys(from).length, t('rcCoaches')) + '</div>' +
+      (clips.length ? '<div class="pad hint" style="padding-top:10px">' + esc(t('rcClips').replace('{n}', clips.length)) + '</div>' : '') +
+      order.sort().map(function (d) {
+        return '<div class="pad hint" style="padding-top:16px;font-weight:700">' + esc(dayLong(d)) + '</div>' + byDate[d].sort(function (a, b) { return String(a.g.kickoff).localeCompare(String(b.g.kickoff)); }).map(function (x) {
+          var g = x.g, mine = notes.filter(function (n) { return String(n.game_id) === String(g.game_id); }), film = clips.filter(function (c) { return String(c.game_id) === String(g.game_id); });
+          return '<div class="fbgame"><div class="fbgame-h">' + esc([clock(g.kickoff), g.field || '', t('role.' + x.pos), (g.home || '') + ' v ' + (g.away || '')].filter(Boolean).join(' · ')) + '</div>' +
+            (mine.length ? noteCards(mine) : '<div class="pad hint" style="padding:4px 20px 8px">' + esc(t('rcNoNote')) + '</div>') +
+            (film.length ? '<div class="pad" style="padding:0 20px 8px"><div class="jotgrp" style="border:0;padding:0">' + film.map(clipLink).join('') + '</div></div>' : '') + '</div>';
+        }).join('');
+      }).join('') +
+      (loose.length ? '<div class="pad hint" style="padding-top:16px;font-weight:700">' + esc(t('rcOtherNotes')) + '</div><div class="fbgame">' + noteCards(loose) + '</div>' : '');
+  }
+  function rcCoach(I, ck) {
+    var c = I.coaches[ck]; if (!c) return '';
+    var n = Object.keys(c.uniq).length;
+    return '<div class="pad" style="padding-top:14px"><div class="disp h2" style="padding:0">' + esc(t('rcYourCoaching')) + '</div></div>' +
+      '<div class="stats">' + rcStat(n, t('rcNotesWrote')) + rcStat(Object.keys(c.games).length, t('rcGames')) + rcStat(Object.keys(c.refs).length, t('rcOfficials')) + '</div>' +
+      '<div class="pad" style="padding-top:10px"><a class="linkbtn" href="#coach/notes">' + esc(t('myNotes')) + '</a></div>';
+  }
+  function rcEvent(I) {
+    var D = RC.data, offK = Object.keys(I.offs).filter(function (k) { return I.offs[k].games.length; }), coachK = Object.keys(I.coaches);
+    var got = offK.filter(function (k) { return I.offs[k].notes.length; }), acad = offK.filter(function (k) { return isAcad(I.offs[k].name); }), acadGot = acad.filter(function (k) { return I.offs[k].notes.length; });
+    var uniq = {}, noted = {}; coachK.forEach(function (k) { Object.keys(I.coaches[k].uniq).forEach(function (u) { uniq[u] = 1; }); Object.keys(I.coaches[k].games).forEach(function (g) { noted[g] = 1; }); });
+    var replies = D.replies ? D.notes.filter(function (n) { return D.replies[String(n.id)]; }).length : null;
+    var signed = S.marks && S.marks.ok ? offK.filter(function (k) { return S.marks.signin[k]; }).length : null;
+    var line = function (href, a, b) { return '<a class="jot" style="text-decoration:none;color:inherit" href="' + href + '"><span class="jotbody"><b>' + a + '</b><br><span class="hint">' + esc(b) + '</span></span><span aria-hidden="true">›</span></a>'; };
+    var offRow = function (k) { var o = I.offs[k]; return line('#recap/' + encodeURIComponent(o.name), markName(o.name), t('rcOffLine').replace('{g}', o.games.length).replace('{n}', o.notes.length).replace('{c}', Object.keys(o.from).length)); };
+    var byNotes = offK.slice().sort(function (a, b) { return I.offs[b].notes.length - I.offs[a].notes.length || I.offs[a].name.localeCompare(I.offs[b].name); });
+    var none = offK.filter(function (k) { return !I.offs[k].notes.length; }).sort(function (a, b) { return (isAcad(I.offs[b].name) ? 1 : 0) - (isAcad(I.offs[a].name) ? 1 : 0) || I.offs[b].games.length - I.offs[a].games.length || I.offs[a].name.localeCompare(I.offs[b].name); });
+    return '<div class="stats">' + rcStat(D.games.length, t('rcGames')) + rcStat(offK.length, t('rcOfficials')) + rcStat(coachK.length, t('rcCoachesWrote')) +
+        rcStat(Object.keys(uniq).length, t('rcNotesWrote')) + rcStat(got.length + ' / ' + offK.length, t('rcGotFeedback')) + rcStat(acad.length ? acadGot.length + ' / ' + acad.length : '0', t('rcAcadGot')) +
+        rcStat(Object.keys(noted).length + ' / ' + D.games.length, t('rcGamesNoted')) + rcStat(replies == null ? '-' : replies, t('rcReplies')) + rcStat((S.clips || []).length, t('rcClipsN')) + '</div>' +
+      (signed != null ? '<div class="pad hint" style="padding-top:10px">' + esc(t('rcSignedIn').replace('{n}', signed).replace('{m}', offK.length)) + '</div>' : '') +
+      '<div class="pad hint" style="padding-top:8px">' + esc(t('rcCountNote')) + '</div>' +
+      '<div style="margin-top:14px">' + fold('rc-days', t('rcByDay'), I.days.length, '<div style="padding:0 20px 14px">' + I.days.map(function (d) { return '<div class="jotgrp"><b>' + esc(dayLong(d.date)) + '</b><div class="hint">' + esc(t('rcDayLine').replace('{g}', d.games).replace('{w}', Object.keys(d.noted).length).replace('{n}', Object.keys(d.notes).length).replace('{c}', Object.keys(d.coaches).length)) + '</div></div>'; }).join('') + '</div>', true) +
+      fold('rc-coaches', t('rcByCoach'), coachK.length, '<div style="padding:0 20px 14px">' + coachK.sort(function (a, b) { return Object.keys(I.coaches[b].uniq).length - Object.keys(I.coaches[a].uniq).length || I.coaches[a].name.localeCompare(I.coaches[b].name); }).map(function (k) { var c = I.coaches[k]; return '<div class="jotgrp"><div><b>' + esc(c.name) + '</b>' + (c.role ? ' <span class="hint">' + esc(c.role) + '</span>' : '') + '</div><div class="hint">' + esc(t('rcCoachLine').replace('{n}', Object.keys(c.uniq).length).replace('{g}', Object.keys(c.games).length).replace('{r}', Object.keys(c.refs).length).replace('{o}', c.rows ? Math.round(100 * c.own / c.rows) : 0).replace('{p}', c.rows ? 100 - Math.round(100 * c.own / c.rows) : 0)) + '</div></div>'; }).join('') + '</div>', true) +
+      fold('rc-offs', t('rcByOfficial'), got.length, '<div style="padding:0 20px 14px"><div class="hint" style="padding-bottom:8px">' + esc(t('rcTapOfficial')) + '</div>' + byNotes.filter(function (k) { return I.offs[k].notes.length; }).map(offRow).join('') + '</div>', false) +
+      fold('rc-none', t('rcNoFeedback'), none.length, '<div style="padding:0 20px 14px">' + (none.length ? none.map(offRow).join('') : '<div class="hint">' + esc(t('rcNoneLeft')) + '</div>') + '</div>', false) + '</div>';
+  }
+  function renderRecap(who) {
+    var el = $('recapBody'); if (!el) return;
+    if (!RC.data) { el.innerHTML = '<div class="card"><div class="hint">' + esc(t('loadingReview')) + '</div></div>'; return; }
+    var I = rcIndex(), admin = rcAdmin(), html = '', back = $('recapBack');
+    if (back) back.setAttribute('href', who ? '#recap' : '#day');
+    if (who) {
+      html = rcPerson(I, [key(who)], who) || '<div class="card"><div class="hint">' + esc(t('rcNothing')) + '</div></div>';
+    } else {
+      var mine = rcPerson(I, S.me.nameKeys || [], S.me.first_name + ' ' + S.me.last_name), coach = iCan('coaching') ? rcCoach(I, key(S.me.first_name + ' ' + S.me.last_name)) : '';
+      html = (admin ? '<div class="pad" style="padding-top:14px"><div class="disp h2" style="padding:0">' + esc(t('rcEvent')) + '</div></div>' + rcEvent(I) : '') + coach + mine;
+      if (!html) html = '<div class="card"><div class="hint">' + esc(t('rcNothing')) + '</div></div>';
+    }
+    el.innerHTML = (RC.data.err ? '<div class="msg bad" style="margin:12px 20px 0">' + esc(t('rcPartial')) + '</div>' : '') + html;
+  }
+
   // ── Coaching ─────────────────────────────────────────────────────
   // At the Showcase every screen is the referee coach's. Whatever else a
   // person holds (the owner holds everything) stays out of sight unless
@@ -2745,10 +2886,17 @@
   // Never while viewing as someone: View as must show exactly that person's Showcase screens.
   // Sign-in codes on the hubs with no Apps Script behind them: the
   // signin-code Edge Function mints the code; nothing is emailed.
-  async function fnSigninCode(body) {
+  async function fnSigninCode(body, again) {
     var r = await sb.functions.invoke('signin-code', { body: body });
     var d = r.data;
-    if (r.error) { try { d = await r.error.context.json(); } catch (e) {} if (!d || d.status !== 'ok') throw new Error((d && d.message) || r.error.message || 'signin-code'); }
+    if (r.error) {
+      try { d = await r.error.context.json(); } catch (e) {}
+      // "JWT issued at future": the token is a second or two ahead of the
+      // server that checks it, right after a sign-in refresh. Waiting fixes it.
+      var why = String((d && (d.message || d.msg)) || r.error.message || '');
+      if (!again && /issued at future|iat/i.test(why)) { await new Promise(function (ok) { setTimeout(ok, 3000); }); try { await sb.auth.refreshSession(); } catch (e2) {} return fnSigninCode(body, true); }
+      if (!d || d.status !== 'ok') throw new Error((d && d.message) || r.error.message || 'signin-code');
+    }
     if (!d || d.status !== 'ok') throw new Error((d && d.message) || 'signin-code');
     return d;
   }
@@ -3040,6 +3188,39 @@
       '<input id="clipUrl" type="url" inputmode="url" maxlength="600" placeholder="https://" style="font:inherit;padding:10px;border:2px solid var(--navy);border-radius:8px;background:var(--surface);color:var(--ink)">' +
       '<button class="btn outline" type="button" id="clipAdd">' + esc(t('filmAddBtn')) + '</button><div class="msg" id="clipMsg" hidden></div></div></div>';
   }
+  // A photo of handwritten notes (note-photo): shrink it on the phone, send
+  // it once, get the words back split by official. Nothing is stored there
+  // or here until the coach saves or publishes. S.coach.photo holds the
+  // parts for one game so a redraw does not lose them.
+  function shrinkPhoto(file) {
+    return new Promise(function (ok, bad) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        try {
+          var m = 1800, w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, m / Math.max(w, h));
+          var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          var d = cv.toDataURL('image/jpeg', 0.85); URL.revokeObjectURL(u);
+          ok(d.slice(d.indexOf(',') + 1));
+        } catch (e) { URL.revokeObjectURL(u); bad(e); }
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); bad(new Error('decode')); };
+      im.src = u;
+    });
+  }
+  function photoHtml(g, crew) {
+    var P = S.coach.photo && S.coach.photo.game === String(g.game_id) ? S.coach.photo : null, parts = P ? P.parts : [];
+    var unclear = parts.reduce(function (n, pt) { return n + (String(pt.text || '').match(/\[\?\]/g) || []).length; }, 0);
+    var opts = function (cur) { return '<option value=""' + (cur ? '' : ' selected') + '>' + esc(t('photoWho')) + '</option>' + crew.map(function (k) { return '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + esc(g[k]) + '</option>'; }).join('') + (crew.length > 1 ? '<option value="crew"' + (cur === 'crew' ? ' selected' : '') + '>' + esc(t('wholeCrew')) + '</option>' : ''); };
+    return '<div class="card" id="photoCard" style="gap:10px"><b>' + esc(t('photoTitle')) + '</b><div class="hint">' + esc(t('photoHint')) + '</div>' +
+      '<input type="file" id="photoFile" accept="image/*" hidden><button class="btn outline" id="photoBtn" type="button">' + esc(t(parts.length ? 'photoAgain' : 'photoBtn')) + '</button>' +
+      '<div class="msg" id="photoMsg" hidden></div>' +
+      (parts.length ? (unclear ? '<div class="msg nudge">' + esc(t('photoUnclear').replace('{n}', unclear)) + '</div>' : '') + '<div class="hint">' + esc(t('photoCheck')) + '</div>' +
+        parts.map(function (pt, i) { return '<div class="jotgrp"><select data-pwho="' + i + '" aria-label="' + esc(t('photoWho')) + '" style="font:inherit;padding:10px;border:2px solid var(--navy);border-radius:8px;background:var(--surface);color:var(--ink)">' + opts(pt.for) + '</select>' +
+          '<textarea data-ptext="' + i + '" style="min-height:110px">' + esc(pt.text) + '</textarea>' +
+          '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn outline small" type="button" data-puse="' + i + '">' + esc(t('photoUse')) + '</button><button class="linkbtn" type="button" data-pdel="' + i + '">' + esc(t('jotRemove')) + '</button></div></div>'; }).join('') +
+        (S.jotsOff ? '' : '<button class="btn outline" id="photoSaveAll" type="button">' + esc(t('photoSaveAll')) + '</button>') : '') + '</div>';
+  }
   function jotsOf(gameId) { return S.jotsOff ? [] : (S.jots || []).filter(function (j) { return String(j.game_id) === String(gameId); }); }
   function jotsHtml(g) {
     var mine = jotsOf(g.game_id);
@@ -3227,6 +3408,7 @@
       '<div class="disp h2">' + esc(t('crewPick')) + '</div><div class="pad hint" style="padding-bottom:6px">' + esc(t('crewPickHint')) + '</div>' +
       crew.map(function (k) { return '<div class="crewbtn' + (S.coach.ref === k ? ' on' : '') + '" role="button" tabindex="0" data-crew="' + k + '"><span><span class="t">' + (C.lean ? markName(g[k]) : esc(g[k])) + '</span><br><span class="s">' + esc(t('role.' + k)) + '. ' + seenLine(g[k]) + '</span></span><span style="display:flex;align-items:center;gap:8px;flex-shrink:0"><span class="pill" style="background:var(--navy);color:var(--surface)">' + esc(S.coach.ref === k ? t('writingFor') : t('tapToNote')) + '</span>' + (C.lean ? '' : '<a class="btn outline small" href="#ref/' + encodeURIComponent(g[k]) + '" style="min-height:36px;padding:0 10px;font-size:13px" onclick="event.stopPropagation()">' + esc(t('refCardTitle')) + '</a>') + '</span></div>'; }).join('') +
       (C.lean && crew.length > 1 ? '<div class="crewbtn' + (whole ? ' on' : '') + '" role="button" tabindex="0" data-crew="crew"><span><span class="t">' + esc(t('wholeCrew')) + '</span><br><span class="s">' + esc(t('wholeCrewHint')) + '</span></span><span class="pill" style="background:var(--navy);color:var(--surface);flex-shrink:0">' + esc(whole ? t('writingFor') : t('tapToNote')) + '</span></div>' : '') +
+      (C.lean && crew.length ? photoHtml(g, crew) : '') +
       (C.lean ? jotsHtml(g) : '') +
       (C.lean && crew.length ? filmCoachHtml(g, crew) : '') +
       (S.coach.ref ? (whole ? '' : priorNotesHtml(g[S.coach.ref])) + '<div class="card" id="noteCard" style="gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for="noteText" style="font-weight:700">' + esc(t('noteLabel')) + '</label>' + (Mic.ok() ? '<button class="btn outline small" id="micBtn" type="button" aria-pressed="false">' + esc(t('micTalk')) + '</button>' : '') + '</div>' +
@@ -3279,6 +3461,56 @@
       }; });
     };
     bindJots();
+    // Photo of handwritten notes: read it, then each part is the coach's to
+    // check, send to the note box, or keep as a saved note.
+    var pf = $('photoFile'), pb = $('photoBtn');
+    if (pb && pf) {
+      pb.onclick = function () { pf.value = ''; pf.click(); };
+      pf.onchange = async function () {
+        var f = pf.files && pf.files[0]; if (!f) return;
+        pb.disabled = true; pb.textContent = t('photoBusy'); $('photoMsg').hidden = true;
+        var fail = function (k) { pb.disabled = false; pb.textContent = t('photoBtn'); say('photoMsg', t(k), 'bad'); };
+        var b64 = ''; try { b64 = await shrinkPhoto(f); } catch (e) { return fail('photoBad'); }
+        var rp = null; try { rp = await sb.functions.invoke('note-photo', { body: { image: b64, media_type: 'image/jpeg', crew: { cr: g.cr || '', ar1: g.ar1 || '', ar2: g.ar2 || '', fourth: g.fourth || '' }, lang: S.lang } }); } catch (e) { rp = null; }
+        var d = rp && rp.data;
+        if (!rp || rp.error || !d) { var st = rp && rp.error && rp.error.context && rp.error.context.status; return fail(st === 404 ? 'photoOff' : (navigator.onLine ? 'photoFail' : 'noteFailed')); }
+        if (d.status === 'nothing') return fail('photoNothing');
+        if (d.status !== 'ok' || !(d.parts || []).length) return fail('photoFail');
+        var old = S.coach.photo && S.coach.photo.game === String(g.game_id) ? S.coach.photo.parts : [];
+        S.coach.photo = { game: String(g.game_id), unclear: d.unclear || 0, parts: old.concat(d.parts.map(function (x) { return { for: crew.indexOf(x.for) >= 0 || (x.for === 'crew' && crew.length > 1) ? x.for : '', text: String(x.text || '') }; })) };
+        redrawKeep(); var pc = $('photoCard'); if (pc) pc.scrollIntoView({ block: 'nearest' });
+      };
+    }
+    var PH = S.coach.photo && S.coach.photo.game === String(g.game_id) ? S.coach.photo : null;
+    if (PH) {
+      $('coachGameBody').querySelectorAll('[data-ptext]').forEach(function (ta) { ta.oninput = function () { var pt = PH.parts[+ta.getAttribute('data-ptext')]; if (pt) pt.text = ta.value; }; });
+      $('coachGameBody').querySelectorAll('[data-pwho]').forEach(function (se) { se.onchange = function () { var pt = PH.parts[+se.getAttribute('data-pwho')]; if (pt) pt.for = se.value; }; });
+      $('coachGameBody').querySelectorAll('[data-pdel]').forEach(function (b) { b.onclick = function () { PH.parts.splice(+b.getAttribute('data-pdel'), 1); if (!PH.parts.length) S.coach.photo = null; redrawKeep(); }; });
+      $('coachGameBody').querySelectorAll('[data-puse]').forEach(function (b) { b.onclick = function () {
+        var i = +b.getAttribute('data-puse'), pt = PH.parts[i]; if (!pt) return;
+        if (!pt.for) { say('photoMsg', t('photoPick'), 'bad'); return; }
+        if (!String(pt.text || '').trim()) return;
+        Mic.stop();
+        var ta0 = $('noteText'), had = ta0 && S.coach.ref === pt.for ? String(ta0.value || '').trim() : '';
+        var keepIds = S.coach.jotUse && S.coach.jotUse.slot === pt.for && S.coach.jotUse.game === String(g.game_id) ? S.coach.jotUse.ids : [];
+        S.coach.ref = pt.for; S.coach.area = null;
+        S.coach.jotUse = { game: String(g.game_id), slot: pt.for, ids: keepIds, text: (had ? had + '\n' : '') + pt.text.trim() };
+        PH.parts.splice(i, 1); if (!PH.parts.length) S.coach.photo = null;
+        renderCoachGame(id); var ta = $('noteText'); if (ta) { ta.focus(); $('noteCard').scrollIntoView({ block: 'nearest' }); }
+      }; });
+      var psa = $('photoSaveAll');
+      if (psa) psa.onclick = async function () {
+        var ready = PH.parts.filter(function (pt) { return pt.for && String(pt.text || '').trim(); });
+        if (!ready.length) { say('photoMsg', t('photoPick'), 'bad'); return; }
+        psa.disabled = true;
+        var lab = dayShort(g.date) + ', ' + (g.field || '') + ', ' + clock(g.kickoff), ri = null;
+        try { ri = await sb.from('showcase_jots').insert(ready.map(function (pt) { return { org_id: S.me.org_id, person_id: S.me.person_id, game_id: String(g.game_id), game_label: lab, slot: pt.for, ref_name: pt.for === 'crew' ? '' : g[pt.for], body: pt.text.trim().slice(0, 6000) }; })); } catch (e) { ri = null; }
+        if (!ri || ri.error) { psa.disabled = false; say('photoMsg', t(navigator.onLine ? 'jotFail' : 'noteFailed'), 'bad'); return; }
+        PH.parts = PH.parts.filter(function (pt) { return ready.indexOf(pt) < 0; }); if (!PH.parts.length) S.coach.photo = null;
+        await loadJots(); redrawKeep();
+        if ($('photoMsg')) say('photoMsg', t(S.coach.photo ? 'photoSavedSome' : 'photoSaved'), S.coach.photo ? 'nudge' : 'good');
+      };
+    }
     // Film room: add a clip link for one official, or remove one.
     var cad = $('clipAdd');
     if (cad) cad.onclick = async function () {
@@ -6266,6 +6498,11 @@
     else if (h.indexOf('coach/game/') === 0) { var cg = h.slice(11).split('/'); (S.coach.games.length ? Promise.resolve() : loadCoach()).then(function () { renderCoachGame(cg[0], cg[1]); }); show('s-coachgame'); }
     else if (h === 'coach/notes') { loadCoach().then(function () { renderMyNotes(); }); show('s-mynotes'); }
     else if (h.indexOf('game/') === 0) { renderGame(h.slice(5)); show('s-game'); }
+    else if (C.lean && (h === 'recap' || h.indexOf('recap/') === 0)) {
+      var rw = h.indexOf('recap/') === 0 ? decodeURIComponent(h.slice(6)) : '';
+      if (rw && !rcAdmin()) { location.hash = '#recap'; return; }
+      show('s-recap'); renderRecap(rw); loadRecap().then(function () { if ((location.hash || '').indexOf('#recap') === 0) renderRecap(rw); });
+    }
     else if (h === 'notes') { renderNotes(); show('s-notes'); }
     else if (h === 'help') { renderHelp(); show('s-help'); }
     else { renderDay(); show('s-day'); }
@@ -6298,6 +6535,12 @@
         var ses = await sb.auth.getSession();
         if (ses.data && ses.data.session) {
           var m0 = $('msgEmail');
+          if (m0 && ME_ERR) {
+            // Signed in, but the record could not be read: say that, and offer the read again.
+            m0.hidden = false; m0.className = 'msg bad';
+            m0.innerHTML = esc(t('signedInNoReach').replace('{e}', (ses.data.session.user || {}).email || '')) + ' <span class="hint">(' + esc(ME_ERR.slice(0, 80)) + ')</span><div style="margin-top:10px"><button class="btn outline small" type="button" id="meRetry">' + esc(t('signedInRetry')) + '</button></div>';
+            var mr = $('meRetry'); if (mr) mr.onclick = function () { mr.disabled = true; start(); };
+          } else
           if (m0) { m0.hidden = false; m0.className = 'msg bad'; m0.textContent = t('signedInNoRecord').replace('{e}', (ses.data.session.user || {}).email || ''); }
         }
       } catch (e1) {}
@@ -6344,8 +6587,8 @@
     ['themeBtn0', 'themeBtn1', 'themeBtn2'].forEach(function (id) { $(id).onclick = toggleTheme; });
     ['langBtn0', 'langBtn1', 'langBtn2'].forEach(function (id) { $(id).onclick = function () { setLang(S.lang === 'es' ? 'en' : 'es'); }; });
     $('markSignin').src = C.marks.csa; $('markDay').src = C.marks.csa;
-    ['markGame', 'markNotes', 'markHelp', 'markCoach', 'markCoachGame', 'markMyNotes', 'markReview', 'markCenter', 'markOps', 'markPeople', 'markSetup', 'markEod', 'markRef', 'markState', 'markMap', 'markEval', 'markUpgrade', 'markAssign', 'markFamily'].forEach(function (id) { $(id).src = C.marks.program; });
-    ['ja0', 'ja1', 'ja2', 'ja3', 'ja4', 'ja5', 'ja6', 'ja7', 'ja8', 'ja9', 'ja10', 'ja11', 'ja12', 'ja13', 'ja14', 'ja15', 'ja16', 'ja17', 'ja18', 'ja19', 'ja20'].forEach(function (id) { $(id).src = C.marks.ja; });
+    ['markGame', 'markNotes', 'markHelp', 'markCoach', 'markCoachGame', 'markMyNotes', 'markRecap', 'markReview', 'markCenter', 'markOps', 'markPeople', 'markSetup', 'markEod', 'markRef', 'markState', 'markMap', 'markEval', 'markUpgrade', 'markAssign', 'markFamily'].forEach(function (id) { $(id).src = C.marks.program; });
+    ['ja0', 'ja1', 'ja2', 'ja3', 'ja4', 'ja5', 'ja6', 'ja7', 'ja8', 'ja9', 'ja10', 'ja11', 'ja12', 'ja13', 'ja14', 'ja15', 'ja16', 'ja17', 'ja18', 'ja19', 'ja20', 'ja21'].forEach(function (id) { $(id).src = C.marks.ja; });
     $('peopleQ').oninput = function () { var q = $('peopleQ').value.trim(); clearTimeout(PP.timer); PP.timer = setTimeout(function () { searchPeople(q); }, 300); };
     $('peopleQ').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(PP.timer); searchPeople($('peopleQ').value.trim()); } };
     $('staffBtn').onclick = function () { renderStaff(); };
