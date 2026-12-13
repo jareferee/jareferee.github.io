@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-13 (a: Showcase Coaching, on a day with no field plan for the coach: academy games first (any game with an academy referee on the crew), in their time folds, then every other game)
+// 2026-12-13 (b: My notes, editing a published note: Clean what I wrote again runs the current cleanup on the coach's original words and puts the result in the edit box to check and save; nothing is saved until Save the change; a: Showcase Coaching, on a day with no field plan for the coach: academy games first (any game with an academy referee on the crew), in their time folds, then every other game)
 // 2026-12-12 (b: version number only, to match the number given to the coaches this morning; no change to how anything works)
 // 2026-12-11 (b: a Showcase coach can edit a note after publishing it, from My notes (needs 234, hidden until it has run; a whole-crew note changes for the whole crew); in the side-by-side view the coach's own words are editable too, and Publish my own words publishes them as edited; a: Showcase coaches can save a note for later, only they see it; the game screen lists their saved notes by official and puts them in the note box to clean up and publish; saved notes not yet published show on Coaching; needs 233, hidden until it has run. The cleanup hint says what note-clean v6 does at an event: fixes and tidies, adds nothing)
 // 2026-12-10 (i: the last red no-feedback line on the game screen is plain text on the Showcase; h: owner's sign-in codes on Your day, read out at the field, no email needed; g: the coaches' plan is per day, not every day; f: each coach's fields by time slot on Your day, and their games first on Coaching; e: a gold star marks academy referees, the red no-feedback names are gone, leadership sees who has no email; Field 23 on the map; d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
@@ -24,7 +24,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.13-a';
+  var VERSION = '2026.12.13-b';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -3472,7 +3472,7 @@
       return '<div class="card" style="gap:8px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><div><b>' + refLink(n.ref_name || '') + '</b> <span class="hint">' + esc(dayLong(n.date)) + (n.field ? ', ' + esc(n.field) : '') + (n.area ? ', ' + esc(t('areas.' + n.area)) : '') + '</span></div><span class="pill' + (ok ? ' ok' : '') + '">' + esc(label) + '</span></div>' +
         '<div class="side three"><div class="col"><b>' + esc(t('rawLabel')) + '</b>' + esc(n.public_notes || '') + '</div><div class="col"><b>' + esc(t('aiLabel')) + '</b>' + (n.cleaned_note ? esc(n.cleaned_note) : '<span class="hint">' + esc(t('notCleaned')) + '</span>') + '</div><div class="col"><b>' + esc(t('releasedLabel')) + '</b>' + (ok ? esc(n.final_note || n.cleaned_note || '') : '<span class="hint">' + esc(t('notReleased')) + '</span>') + '</div></div>' + (n.coach_tip ? '<div class="hint" style="margin-top:6px"><b>' + esc(t('tipLabel')) + '</b> ' + esc(n.coach_tip) + '</div>' : '') + replyLine(n.id) +
         (C.lean && S.canEdit && ok && n.id ? (String(S.coach.editing) === String(n.id)
-          ? '<div class="stack"><label for="editText" style="font-weight:700">' + esc(t('editLabel')) + '</label><textarea id="editText" style="min-height:160px">' + esc(n.final_note || n.cleaned_note || n.public_notes || '') + '</textarea><div class="hint">' + esc(t('editHint')) + '</div><button class="btn primary" type="button" data-editsave="' + n.id + '">' + esc(t('editSave')) + '</button><button class="btn outline" type="button" data-editcancel="1">' + esc(t('editCancel')) + '</button><div class="msg" id="editMsg" hidden></div></div>'
+          ? '<div class="stack"><label for="editText" style="font-weight:700">' + esc(t('editLabel')) + '</label><textarea id="editText" style="min-height:160px">' + esc(n.final_note || n.cleaned_note || n.public_notes || '') + '</textarea><div class="hint">' + esc(t('editHint')) + '</div>' + (String(n.public_notes || '').trim() ? '<button class="btn outline" type="button" data-reclean="' + n.id + '">' + esc(t('recleanBtn')) + '</button>' : '') + '<button class="btn primary" type="button" data-editsave="' + n.id + '">' + esc(t('editSave')) + '</button><button class="btn outline" type="button" data-editcancel="1">' + esc(t('editCancel')) + '</button><div class="msg" id="editMsg" hidden></div></div>'
           : '<div><button class="btn outline small" type="button" data-editnote="' + n.id + '">' + esc(t('editBtn')) + '</button></div>') : '') +
         (n.coach_issue ? '<div class="hint" style="border:1px solid var(--gold);border-radius:8px;padding:8px">' + esc(t('flagNoteSet').replace('{w}', n.coach_issue)) + '</div>' : (n.id ? '<div><button class="linkbtn" data-flagnote="' + n.id + '">' + esc(t('flagNoteBtn')) + '</button></div>' : '')) + '</div>';
     };
@@ -3481,6 +3481,28 @@
     // Showcase: the coach changes what the referee reads on their own note.
     $('myNotesList').querySelectorAll('[data-editnote]').forEach(function (b) { b.onclick = function () { S.coach.editing = b.getAttribute('data-editnote'); renderMyNotes(); var ta = $('editText'); if (ta) { ta.focus(); ta.scrollIntoView({ block: 'center' }); } }; });
     $('myNotesList').querySelectorAll('[data-editcancel]').forEach(function (b) { b.onclick = function () { S.coach.editing = null; renderMyNotes(); }; });
+    // Clean it again: the current cleanup, run on what the coach first wrote.
+    // The result only fills the edit box; Save the change is still the coach's.
+    $('myNotesList').querySelectorAll('[data-reclean]').forEach(function (b) {
+      b.onclick = async function () {
+        var n = (S.coach.notes || []).filter(function (x) { return String(x.id) === b.getAttribute('data-reclean'); })[0];
+        if (!n) return;
+        var said = String(n.public_notes || '').trim(), pre = '';
+        [L.en.wholeCrewPrefix, L.es.wholeCrewPrefix].forEach(function (cp) { if (!pre && said.indexOf(cp) === 0) { pre = cp + ' '; said = said.slice(cp.length).trim(); } });
+        if (!said) return;
+        b.disabled = true; b.textContent = t('cleanBusy');
+        var out = '', d = null;
+        try {
+          var rc = await sb.functions.invoke('note-clean', { body: { polish: said, style: 'coach', observer: S.me.first_name + ' ' + S.me.last_name, ref: pre ? '' : n.ref_name, position: pre ? 'crew' : String(n.official_role || ''), age: '', lang: S.lang } });
+          d = rc && rc.data;
+          if (!rc.error && d && d.status === 'ok' && d.cleanedNote) out = String(d.cleanedNote).trim();
+        } catch (eR) {}
+        b.disabled = false; b.textContent = t('recleanBtn');
+        if (!out) { say('editMsg', d && d.status === 'review' ? t('cleanHeld') + (d.reason ? ' ' + d.reason : '') : t(d && d.status === 'garbled' ? 'recleanGarbled' : 'recleanFail'), 'bad'); return; }
+        var ta = $('editText'); if (ta) { ta.value = pre + out; ta.focus(); }
+        say('editMsg', t('recleanDone'), 'ok');
+      };
+    });
     $('myNotesList').querySelectorAll('[data-editsave]').forEach(function (b) {
       b.onclick = async function () {
         var txt = ($('editText').value || '').trim();
