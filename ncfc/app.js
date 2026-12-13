@@ -1,4 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
+// 2026-12-13 (a: Showcase Coaching, on a day with no field plan for the coach: academy games first (any game with an academy referee on the crew), in their time folds, then every other game)
 // 2026-12-12 (b: version number only, to match the number given to the coaches this morning; no change to how anything works)
 // 2026-12-11 (b: a Showcase coach can edit a note after publishing it, from My notes (needs 234, hidden until it has run; a whole-crew note changes for the whole crew); in the side-by-side view the coach's own words are editable too, and Publish my own words publishes them as edited; a: Showcase coaches can save a note for later, only they see it; the game screen lists their saved notes by official and puts them in the note box to clean up and publish; saved notes not yet published show on Coaching; needs 233, hidden until it has run. The cleanup hint says what note-clean v6 does at an event: fixes and tidies, adds nothing)
 // 2026-12-10 (i: the last red no-feedback line on the game screen is plain text on the Showcase; h: owner's sign-in codes on Your day, read out at the field, no email needed; g: the coaches' plan is per day, not every day; f: each coach's fields by time slot on Your day, and their games first on Coaching; e: a gold star marks academy referees, the red no-feedback names are gone, leadership sees who has no email; Field 23 on the map; d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
@@ -23,7 +24,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.12-b';
+  var VERSION = '2026.12.13-a';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -3118,13 +3119,13 @@
     // Showcase: thirty-odd games a day read as one long wall. One fold per
     // kickoff time, fields in number order inside it, the next slot open.
     var fieldNo = function (g) { var m = String(g.field || '').match(/(\d+)/); return m ? +m[1] : 999; };
-    var slotFolds = function (list, openFirst) {
+    var slotFolds = function (list, openFirst, tag) {
       var slots = {}, order = [];
       list.slice().sort(function (a, b) { return (new Date(a.kickoff) - new Date(b.kickoff)) || (fieldNo(a) - fieldNo(b)); }).forEach(function (g) {
         var k = clock(g.kickoff); if (!slots[k]) { slots[k] = []; order.push(k); } slots[k].push(g);
       });
       return order.map(function (k, i) {
-        return fold('coach-slot-' + coachDay() + '-' + k, k, slots[k].length + ' ' + t(slots[k].length === 1 ? 'cmapGame' : 'cmapGames'),
+        return fold('coach-slot-' + (tag || '') + coachDay() + '-' + k, k, slots[k].length + ' ' + t(slots[k].length === 1 ? 'cmapGame' : 'cmapGames'),
           '<div class="list" style="padding-top:0">' + slots[k].map(function (g) { return rowOfGame(g, true); }).join('') + '</div>', i === 0 && openFirst !== false);
       }).join('');
     };
@@ -3134,7 +3135,15 @@
       return '<div class="note"><div class="who">' + esc(p.author_name || '') + (p.about_name ? ' ' + esc(t('privAbout')) + ' ' + esc(p.about_name) : '') + '</div><div class="hint">' + esc(dayLong(String(p.created_at).slice(0, 10))) + ', ' + esc(clock(p.created_at)) + (p.context ? '. ' + esc(p.context) : '') + '</div><div class="text" style="white-space:pre-wrap">' + esc(p.body || '') + '</div></div>';
     }).join('') : '<div class="hint">' + esc(t('privNone')) + '</div>', true) : '';
     $('coachGames').innerHTML = privHtml + (C.lean ? '<div id="coachMap"></div>' : '') + (games.length ? '<div class="pad hint" style="padding-top:12px">' + (C.lean ? '<span class="acadname">' + STAR + '</span> ' + esc(t('acadMeans')) + (S.marks && S.marks.ok && iCan('private_notes') ? ' ' + esc(t('noEmailMeans')) : '') : esc(t('redMeans'))) + (!C.lean && (S.coach.mine || []).length ? ' ' + esc(t('goldMeans')) : '') + '</div>' : '') +
-      (C.lean ? (myAhead.length ? '<div class="disp h2">' + esc(t('myGames')) + '</div><div class="pad hint" style="padding-bottom:8px">' + esc(t('myGamesHint')) + '</div><div class="list" style="padding-top:0">' + myAhead.map(rowOfGame).join('') + '</div><div class="disp h2" style="margin-top:18px">' + esc(t('otherGames')) + '</div>' : '') + slotFolds(ahead.filter(function (g) { return myAhead.indexOf(g) < 0; }), !myAhead.length) : '<div class="list">' + ahead.map(rowOfGame).join('') + '</div>') +
+      (C.lean ? (myAhead.length ? '<div class="disp h2">' + esc(t('myGames')) + '</div><div class="pad hint" style="padding-bottom:8px">' + esc(t('myGamesHint')) + '</div><div class="list" style="padding-top:0">' + myAhead.map(rowOfGame).join('') + '</div><div class="disp h2" style="margin-top:18px">' + esc(t('otherGames')) + '</div>' : '') + (function () {
+        var rest = ahead.filter(function (g) { return myAhead.indexOf(g) < 0; });
+        // No field plan for this coach today: the academy games lead, every other game follows.
+        var acad = myAhead.length ? [] : rest.filter(function (g) { return ['cr', 'ar1', 'ar2', 'fourth'].some(function (k) { return g[k] && isAcad(g[k]); }); });
+        if (!acad.length) return slotFolds(rest, !myAhead.length);
+        var others = rest.filter(function (g) { return acad.indexOf(g) < 0; });
+        return '<div class="disp h2">' + esc(t('acadGames')) + '</div><div class="pad hint" style="padding-bottom:8px">' + esc(t(others.length ? 'acadGamesHint' : 'acadGamesOnly')) + '</div>' + slotFolds(acad, true, 'acad-') +
+          (others.length ? '<div class="disp h2" style="margin-top:18px">' + esc(t('otherGames')) + '</div>' + slotFolds(others, false) : '');
+      })() : '<div class="list">' + ahead.map(rowOfGame).join('') + '</div>') +
       (played.length ? fold('coach-played', t('playedGames'), played.length, '<div class="list" style="padding-top:0">' + played.map(rowOfGame).join('') + '</div>', !ahead.length) : '');
     if (C.lean) coachMap(games, rowOfGame);
   }
