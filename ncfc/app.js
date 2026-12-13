@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-13 (c: Showcase Coaching: the day picker shows every day of the event, past days included; Find a referee lists every game an official has worked here by day, with kickoff, field and position, each opening the game; b: My notes, editing a published note: Clean what I wrote again runs the current cleanup on the coach's original words and puts the result in the edit box to check and save; nothing is saved until Save the change; a: Showcase Coaching, on a day with no field plan for the coach: academy games first (any game with an academy referee on the crew), in their time folds, then every other game)
+// 2026-12-13 (d: Showcase film room: a coach adds film clips (a label and a link to the film) for one official on a game; the referee finds theirs at the top of Notes; needs 239, hidden until it has run; c: Showcase Coaching: the day picker shows every day of the event, past days included; Find a referee lists every game an official has worked here by day, with kickoff, field and position, each opening the game; b: My notes, editing a published note: Clean what I wrote again runs the current cleanup on the coach's original words and puts the result in the edit box to check and save; nothing is saved until Save the change; a: Showcase Coaching, on a day with no field plan for the coach: academy games first (any game with an academy referee on the crew), in their time folds, then every other game)
 // 2026-12-12 (b: version number only, to match the number given to the coaches this morning; no change to how anything works)
 // 2026-12-11 (b: a Showcase coach can edit a note after publishing it, from My notes (needs 234, hidden until it has run; a whole-crew note changes for the whole crew); in the side-by-side view the coach's own words are editable too, and Publish my own words publishes them as edited; a: Showcase coaches can save a note for later, only they see it; the game screen lists their saved notes by official and puts them in the note box to clean up and publish; saved notes not yet published show on Coaching; needs 233, hidden until it has run. The cleanup hint says what note-clean v6 does at an event: fixes and tidies, adds nothing)
 // 2026-12-10 (i: the last red no-feedback line on the game screen is plain text on the Showcase; h: owner's sign-in codes on Your day, read out at the field, no email needed; g: the coaches' plan is per day, not every day; f: each coach's fields by time slot on Your day, and their games first on Coaching; e: a gold star marks academy referees, the red no-feedback names are gone, leadership sees who has no email; Field 23 on the map; d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
@@ -24,7 +24,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.13-c';
+  var VERSION = '2026.12.13-d';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -2902,6 +2902,7 @@
     // on file. Asked once; without 224 the lists are empty and nothing is marked.
     await loadPosts(day);
     await loadJots();
+    await loadClips();
     // The whole event's games, for the day picker and Find a referee. A few
     // hundred rows; on a failure the last good copy stays.
     if (C.lean) {
@@ -3015,6 +3016,29 @@
     try { r = await sb.from('showcase_jots').select('id,game_id,game_label,slot,ref_name,body,created_at').eq('person_id', S.me.person_id).is('used_at', null).order('created_at'); } catch (e) { r = null; }
     if (!r || r.error) { S.jotsOff = true; return; }
     S.jotsOff = false; S.jots = r.data || [];
+  }
+  // Showcase film room (239): links to film clips, each for one official on
+  // one game. Coaches read them all; a referee reads their own. Without 239
+  // the read fails and nothing about film is shown.
+  async function loadClips() {
+    if (!C.lean) return;
+    var r = null;
+    try { r = await sb.from('showcase_clips').select('id,game_id,game_label,ref_key,ref_name,label,url,sort,created_at').order('game_id').order('sort').order('created_at'); } catch (e) { r = null; }
+    if (!r || r.error) { S.clipsOff = true; S.clips = []; return; }
+    S.clipsOff = false; S.clips = r.data || [];
+  }
+  function clipLink(c) { return '<a class="jot" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="' + esc(c.url) + '"><span class="jotbody"><b>' + esc(c.label) + '</b></span><span aria-hidden="true">▶</span></a>'; }
+  function filmCoachHtml(g, crew) {
+    if (S.clipsOff || !S.clips) return '';
+    var mine = S.clips.filter(function (c) { return String(c.game_id) === String(g.game_id); });
+    return '<div class="card" id="filmCard" style="gap:10px"><b>' + esc(t('filmRoom')) + (mine.length ? ' (' + mine.length + ')' : '') + '</b><div class="hint">' + esc(t('filmCoachHint')) + '</div>' +
+      crew.filter(function (k) { return mine.some(function (c) { return c.ref_key === key(g[k]); }); }).map(function (k) {
+        return '<div class="jotgrp"><div><b>' + esc(g[k]) + '</b></div>' + mine.filter(function (c) { return c.ref_key === key(g[k]); }).map(function (c) { return '<div style="display:flex;gap:6px;align-items:stretch"><div style="flex:1;min-width:0">' + clipLink(c) + '</div><button class="linkbtn" type="button" data-clipdel="' + esc(c.id) + '">' + esc(t('jotRemove')) + '</button></div>'; }).join('') + '</div>';
+      }).join('') +
+      '<div class="jotgrp"><label for="clipWho" style="font-weight:700">' + esc(t('filmAdd')) + '</label><select id="clipWho" style="font:inherit;padding:10px;border:2px solid var(--navy);border-radius:8px;background:var(--surface);color:var(--ink)">' + crew.map(function (k) { return '<option value="' + k + '"' + (S.coach.ref === k ? ' selected' : '') + '>' + esc(g[k]) + '</option>'; }).join('') + '</select>' +
+      '<input id="clipLabel" type="text" maxlength="200" placeholder="' + esc(t('filmLabelPh')) + '" style="font:inherit;padding:10px;border:2px solid var(--navy);border-radius:8px;background:var(--surface);color:var(--ink)">' +
+      '<input id="clipUrl" type="url" inputmode="url" maxlength="600" placeholder="https://" style="font:inherit;padding:10px;border:2px solid var(--navy);border-radius:8px;background:var(--surface);color:var(--ink)">' +
+      '<button class="btn outline" type="button" id="clipAdd">' + esc(t('filmAddBtn')) + '</button><div class="msg" id="clipMsg" hidden></div></div></div>';
   }
   function jotsOf(gameId) { return S.jotsOff ? [] : (S.jots || []).filter(function (j) { return String(j.game_id) === String(gameId); }); }
   function jotsHtml(g) {
@@ -3204,6 +3228,7 @@
       crew.map(function (k) { return '<div class="crewbtn' + (S.coach.ref === k ? ' on' : '') + '" role="button" tabindex="0" data-crew="' + k + '"><span><span class="t">' + (C.lean ? markName(g[k]) : esc(g[k])) + '</span><br><span class="s">' + esc(t('role.' + k)) + '. ' + seenLine(g[k]) + '</span></span><span style="display:flex;align-items:center;gap:8px;flex-shrink:0"><span class="pill" style="background:var(--navy);color:var(--surface)">' + esc(S.coach.ref === k ? t('writingFor') : t('tapToNote')) + '</span>' + (C.lean ? '' : '<a class="btn outline small" href="#ref/' + encodeURIComponent(g[k]) + '" style="min-height:36px;padding:0 10px;font-size:13px" onclick="event.stopPropagation()">' + esc(t('refCardTitle')) + '</a>') + '</span></div>'; }).join('') +
       (C.lean && crew.length > 1 ? '<div class="crewbtn' + (whole ? ' on' : '') + '" role="button" tabindex="0" data-crew="crew"><span><span class="t">' + esc(t('wholeCrew')) + '</span><br><span class="s">' + esc(t('wholeCrewHint')) + '</span></span><span class="pill" style="background:var(--navy);color:var(--surface);flex-shrink:0">' + esc(whole ? t('writingFor') : t('tapToNote')) + '</span></div>' : '') +
       (C.lean ? jotsHtml(g) : '') +
+      (C.lean && crew.length ? filmCoachHtml(g, crew) : '') +
       (S.coach.ref ? (whole ? '' : priorNotesHtml(g[S.coach.ref])) + '<div class="card" id="noteCard" style="gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><label for="noteText" style="font-weight:700">' + esc(t('noteLabel')) + '</label>' + (Mic.ok() ? '<button class="btn outline small" id="micBtn" type="button" aria-pressed="false">' + esc(t('micTalk')) + '</button>' : '') + '</div>' +
         '<textarea id="noteText" placeholder="' + esc(t('notePlaceholder')) + '"></textarea><div class="hint" id="micHint">' + esc(Mic.ok() ? t('micHint') : t('micKeyboard')) + '</div>' +
         (C.lean ? '<div id="writeBtns" class="stack"><button class="btn primary" id="cleanNote">' + esc(t('cleanBtn')) + '</button><button class="btn outline" id="saveNote">' + esc(t('ownWords')) + '</button>' + (S.jotsOff ? '' : '<button class="btn outline" id="jotSave" type="button">' + esc(t('jotSave')) + '</button>') + '</div><div id="cleanBox" hidden></div>'
@@ -3254,6 +3279,23 @@
       }; });
     };
     bindJots();
+    // Film room: add a clip link for one official, or remove one.
+    var cad = $('clipAdd');
+    if (cad) cad.onclick = async function () {
+      var who = $('clipWho').value, lab = ($('clipLabel').value || '').trim(), url = ($('clipUrl').value || '').trim();
+      if (!lab) { $('clipLabel').focus(); return; }
+      if (!/^https:\/\/\S+$/.test(url)) { say('clipMsg', t('filmBadUrl'), 'bad'); $('clipUrl').focus(); return; }
+      cad.disabled = true;
+      var n = (S.clips || []).filter(function (c) { return String(c.game_id) === String(g.game_id) && c.ref_key === key(g[who]); }).length, rc = null;
+      try { rc = await sb.from('showcase_clips').insert({ org_id: S.me.org_id, game_id: String(g.game_id), game_label: dayShort(g.date) + ', ' + (g.field || '') + ', ' + clock(g.kickoff), ref_key: key(g[who]), ref_name: g[who], label: lab.slice(0, 200), url: url.slice(0, 600), sort: n, added_by: S.me.person_id }); } catch (e) { rc = null; }
+      if (!rc || rc.error) { cad.disabled = false; say('clipMsg', t('filmFail'), 'bad'); return; }
+      await loadClips(); redrawKeep();
+    };
+    $('coachGameBody').querySelectorAll('[data-clipdel]').forEach(function (b) { b.onclick = async function () {
+      b.disabled = true; var rd = null; try { rd = await sb.from('showcase_clips').delete().eq('id', b.getAttribute('data-clipdel')); } catch (e) { rd = null; }
+      if (!rd || rd.error) { b.disabled = false; return; }
+      S.clips = (S.clips || []).filter(function (c) { return String(c.id) !== b.getAttribute('data-clipdel'); }); redrawKeep();
+    }; });
     var jsv = $('jotSave');
     if (jsv) jsv.onclick = async function () {
       var text = ($('noteText').value || '').trim();
@@ -5957,7 +5999,14 @@
       }).join('');
     };
     var recent = S.notes.filter(function (n) { return !n.date || n.date >= cut; }), older = S.notes.filter(function (n) { return n.date && n.date < cut; });
-    if (C.lean) $('notesList').innerHTML = S.notes.length ? byGame(S.notes) : '<div class="note"><div class="text hint">' + esc(t('noNotes')) + '</div></div>';
+    if (C.lean) {
+      // Film room: this referee's own clips, by game, above the written feedback.
+      if (S.clips === undefined) { S.clips = null; loadClips().then(function () { if ((location.hash || '').indexOf('notes') >= 0) renderNotes(); }); }
+      var myKeys = S.me.nameKeys || [], film = (S.clips || []).filter(function (c) { return myKeys.indexOf(c.ref_key) >= 0; }), fg = {}, fo = [];
+      film.forEach(function (c) { var k = String(c.game_id); if (!fg[k]) { fg[k] = { label: c.game_label || '', list: [] }; fo.push(k); } fg[k].list.push(c); });
+      var filmHtml = film.length ? '<div class="card" style="gap:10px;border-color:var(--gold)"><b>' + esc(t('filmRoom')) + '</b><div class="hint">' + esc(t('filmRefHint')) + '</div>' + fo.map(function (k) { return '<div class="jotgrp"><div><b>' + esc(fg[k].label) + '</b></div>' + fg[k].list.map(clipLink).join('') + '</div>'; }).join('') + '</div>' : '';
+      $('notesList').innerHTML = filmHtml + (S.notes.length ? byGame(S.notes) : '<div class="note"><div class="text hint">' + esc(t('noNotes')) + '</div></div>');
+    }
     else $('notesList').innerHTML = S.notes.length ? recent.map(noteCard).join('') + (older.length ? fold('notes-older', t('olderNotes'), older.length, older.map(noteCard).join(''), !recent.length) : '') : '<div class="note"><div class="text hint">' + esc(t('noNotes')) + '</div></div>';
     $('notesList').querySelectorAll('[data-reply]').forEach(function (b) {
       b.onclick = async function () {
