@@ -1,5 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
-// 2026-12-13 (b: My notes, editing a published note: Clean what I wrote again runs the current cleanup on the coach's original words and puts the result in the edit box to check and save; nothing is saved until Save the change; a: Showcase Coaching, on a day with no field plan for the coach: academy games first (any game with an academy referee on the crew), in their time folds, then every other game)
+// 2026-12-13 (c: Showcase Coaching: the day picker shows every day of the event, past days included; Find a referee lists every game an official has worked here by day, with kickoff, field and position, each opening the game; b: My notes, editing a published note: Clean what I wrote again runs the current cleanup on the coach's original words and puts the result in the edit box to check and save; nothing is saved until Save the change; a: Showcase Coaching, on a day with no field plan for the coach: academy games first (any game with an academy referee on the crew), in their time folds, then every other game)
 // 2026-12-12 (b: version number only, to match the number given to the coaches this morning; no change to how anything works)
 // 2026-12-11 (b: a Showcase coach can edit a note after publishing it, from My notes (needs 234, hidden until it has run; a whole-crew note changes for the whole crew); in the side-by-side view the coach's own words are editable too, and Publish my own words publishes them as edited; a: Showcase coaches can save a note for later, only they see it; the game screen lists their saved notes by official and puts them in the note box to clean up and publish; saved notes not yet published show on Coaching; needs 233, hidden until it has run. The cleanup hint says what note-clean v6 does at an event: fixes and tidies, adds nothing)
 // 2026-12-10 (i: the last red no-feedback line on the game screen is plain text on the Showcase; h: owner's sign-in codes on Your day, read out at the field, no email needed; g: the coaches' plan is per day, not every day; f: each coach's fields by time slot on Your day, and their games first on Coaching; e: a gold star marks academy referees, the red no-feedback names are gone, leadership sees who has no email; Field 23 on the map; d: Coaching lists the day's games in one fold per kickoff time, fields in order; c: the Map screen draws WRAL the way the Coaching map does, no more plain grid; rules page carries the Referee Handbook)
@@ -24,7 +24,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.13-b';
+  var VERSION = '2026.12.13-c';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -2902,6 +2902,11 @@
     // on file. Asked once; without 224 the lists are empty and nothing is marked.
     await loadPosts(day);
     await loadJots();
+    // The whole event's games, for the day picker and Find a referee. A few
+    // hundred rows; on a failure the last good copy stays.
+    if (C.lean) {
+      try { var ag = await fetchAll(function () { return sb.from('games').select('game_id,date,kickoff,field,age_group,competition,home,away,cr,ar1,ar2,fourth,venue,status').not('status', 'in', '(C,X,canceled_no_pay)').order('kickoff'); }); if (ag && !ag.error && (ag.data || []).length) S.coach.allGames = ag.data; } catch (eAg) {}
+    }
     // 234: can a coach change a note they published? Asked with an id that
     // cannot exist: "Not your note" means the function is there.
     if (C.lean && !S.canEdit) {
@@ -3083,9 +3088,37 @@
       ? '<select id="venueSel" style="font:inherit;width:100%;padding:12px;border:2px solid var(--navy);border-radius:8px;background:var(--surface);color:var(--ink)">' + venues.map(function (v) { return '<option value="' + esc(v) + '"' + (v === S.coach.venue ? ' selected' : '') + '>' + esc(v) + ' (' + (vCount[v] || 0) + ' ' + esc(t('stGames')) + ')</option>'; }).join('') + '</select>'
       : '<div class="chips">' + venues.map(function (v) { return '<button class="chip-btn' + (v === S.coach.venue ? ' on' : '') + '" data-venue="' + esc(v) + '">' + esc(v) + '</button>'; }).join('') + '</div>';
     var dayList = [todayStr()].concat((S.coach.days || []).filter(function (d) { return d > todayStr(); }).slice(0, 6));
+    // Showcase: every day of the event that has games, past days included.
+    if (C.lean && (S.coach.allGames || []).length) {
+      var seenD = {}; S.coach.allGames.forEach(function (g) { if (g.date) seenD[g.date] = 1; });
+      dayList = Object.keys(seenD).sort(); if (dayList.indexOf(todayStr()) < 0 && !dayList.length) dayList = [todayStr()];
+    }
     if (dayList.indexOf(coachDay()) < 0) dayList.push(coachDay());
     var dayPicker = dayList.length > 1 ? '<div class="pad" style="padding-top:14px"><div class="hint" style="font-weight:700;padding-bottom:8px">' + esc(t('coachDay')) + '</div><div class="chips">' + dayList.map(function (d) { return '<button class="chip-btn' + (d === coachDay() ? ' on' : '') + '" data-cday="' + d + '">' + esc(d === todayStr() ? t('todayWord') : dayShort(d)) + '</button>'; }).join('') + '</div></div>' : '';
-    $('venuePick').innerHTML = expected + dayPicker + (venues.length ? '<div class="pad" style="padding-top:14px"><div class="hint" style="font-weight:700;padding-bottom:8px">' + esc(t('venue')) + '</div>' + venuePicker + '</div>' : '<div class="card"><div class="hint">' + esc(t('noVenuesToday')) + '</div></div>');
+    $('venuePick').innerHTML = expected + (C.lean && (S.coach.allGames || []).length ? '<div class="card" style="gap:8px"><label for="refFind" style="font-weight:700">' + esc(t('evFind')) + '</label><div class="hint">' + esc(t('evFindHint')) + '</div><input id="refFind" type="search" autocomplete="off" autocapitalize="words" style="font:inherit;font-size:17px;padding:12px;border:2px solid var(--navy);border-radius:8px;background:var(--surface);color:var(--ink);width:100%" value="' + esc((S.coach.find || {}).q || '') + '"><div id="refFindOut"></div></div>' : '') + dayPicker + (venues.length ? '<div class="pad" style="padding-top:14px"><div class="hint" style="font-weight:700;padding-bottom:8px">' + esc(t('venue')) + '</div>' + venuePicker + '</div>' : '<div class="card"><div class="hint">' + esc(t('noVenuesToday')) + '</div></div>');
+    // Find a referee: names matching what is typed, then that official's games by day.
+    var rf = $('refFind');
+    if (rf) {
+      var drawFind = function () {
+        var st = S.coach.find = S.coach.find || { q: '', name: '' }, q = key(st.q), out = $('refFindOut'), by = {};
+        if (!out) return;
+        (S.coach.allGames || []).forEach(function (g) { ['cr', 'ar1', 'ar2', 'fourth'].forEach(function (k) { var n = g[k]; if (!n || /^(tbd|open|none)$/i.test(n)) return; var kk = key(n); (by[kk] = by[kk] || { name: n, games: [] }).games.push({ g: g, pos: k }); }); });
+        if (st.name && by[st.name]) {
+          var who = by[st.name], days = {}, order = [];
+          who.games.sort(function (a, b) { return new Date(a.g.kickoff) - new Date(b.g.kickoff); }).forEach(function (x) { var d = x.g.date; if (!days[d]) { days[d] = []; order.push(d); } days[d].push(x); });
+          out.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-top:6px"><b>' + markName(who.name) + '</b><button class="linkbtn" type="button" id="refFindBack">' + esc(t('evFindOther')) + '</button></div><div class="hint">' + who.games.length + ' ' + esc(t(who.games.length === 1 ? 'cmapGame' : 'cmapGames')) + '</div>' +
+            order.map(function (d) { return '<div class="jotgrp"><b>' + esc(dayLong(d)) + '</b>' + days[d].map(function (x) { var g = x.g; return '<a class="jot" style="text-decoration:none;color:inherit" href="#coach/game/' + esc(g.game_id) + '"><div class="jotbody"><b>' + esc(clock(g.kickoff)) + ' · ' + esc(g.field || '') + '</b> <span class="hint">' + esc(t('role.' + x.pos)) + '</span><div class="hint">' + esc([g.age_group, g.competition].filter(Boolean).join(', ')) + '</div><div class="hint">' + esc((g.home || '') + ' v ' + (g.away || '')) + '</div></div><span aria-hidden="true">›</span></a>'; }).join('') + '</div>'; }).join('');
+          var bk = $('refFindBack'); if (bk) bk.onclick = function () { st.name = ''; drawFind(); rf.focus(); };
+          return;
+        }
+        if (q.length < 2) { out.innerHTML = ''; return; }
+        var hits = Object.keys(by).filter(function (kk) { return kk.indexOf(q) >= 0; }).sort().slice(0, 12);
+        out.innerHTML = hits.length ? hits.map(function (kk) { return '<button class="jot" type="button" style="width:100%;text-align:left;border:0;font:inherit;color:inherit;cursor:pointer" data-findname="' + esc(kk) + '"><span class="jotbody">' + markName(by[kk].name) + '</span><span class="hint">' + by[kk].games.length + ' ' + esc(t(by[kk].games.length === 1 ? 'cmapGame' : 'cmapGames')) + '</span></button>'; }).join('') : '<div class="hint">' + esc(t('evFindNone')) + '</div>';
+        out.querySelectorAll('[data-findname]').forEach(function (b) { b.onclick = function () { st.name = b.getAttribute('data-findname'); drawFind(); }; });
+      };
+      rf.oninput = function () { S.coach.find = S.coach.find || {}; S.coach.find.q = rf.value; S.coach.find.name = ''; drawFind(); };
+      drawFind();
+    }
     var vsel = $('venueSel'); if (vsel) vsel.onchange = function () { S.coach.venue = vsel.value; renderCoach(); };
     $('venuePick').querySelectorAll('[data-wb]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-wb'); S.coach.wb = S.coach.wb || {}; S.coach.wb.tile = S.coach.wb.tile === k ? null : k; renderCoach(); }; });
     $('venuePick').querySelectorAll('[data-wbtype]').forEach(function (b) { b.onclick = function () { S.coach.wb = S.coach.wb || {}; S.coach.wb.type = b.getAttribute('data-wbtype'); renderCoach(); }; });
