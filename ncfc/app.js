@@ -1,4 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
+// 2026-12-14 (a: Showcase Tournament in review: a coach's review lists every note they wrote, by day and game; an administrator opens any coach's review from By coach and sees the formal evaluations written at the event)
 // 2026-12-13 (e: Showcase: Tournament in review (#recap), the whole event for an administrator and each official's own; a photo of handwritten notes is read into drafts on the game screen (needs the note-photo function, says so until it is deployed); a sign-in code that hits a clock mismatch is asked for again by itself, and a sign-in whose record could not be read says so and tries again instead of saying no record carries the email; d: Showcase film room: a coach adds film clips (a label and a link to the film) for one official on a game; the referee finds theirs at the top of Notes; needs 239, hidden until it has run; c: Showcase Coaching: the day picker shows every day of the event, past days included; Find a referee lists every game an official has worked here by day, with kickoff, field and position, each opening the game; b: My notes, editing a published note: Clean what I wrote again runs the current cleanup on the coach's original words and puts the result in the edit box to check and save; nothing is saved until Save the change; a: Showcase Coaching, on a day with no field plan for the coach: academy games first (any game with an academy referee on the crew), in their time folds, then every other game)
 // 2026-12-12 (b: version number only, to match the number given to the coaches this morning; no change to how anything works)
 // 2026-12-11 (b: a Showcase coach can edit a note after publishing it, from My notes (needs 234, hidden until it has run; a whole-crew note changes for the whole crew); in the side-by-side view the coach's own words are editable too, and Publish my own words publishes them as edited; a: Showcase coaches can save a note for later, only they see it; the game screen lists their saved notes by official and puts them in the note box to clean up and publish; saved notes not yet published show on Coaching; needs 233, hidden until it has run. The cleanup hint says what note-clean v6 does at an event: fixes and tidies, adds nothing)
@@ -24,7 +25,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.13-e';
+  var VERSION = '2026.12.14-a';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -2778,6 +2779,8 @@
       if (nr && !nr.error) out.notes = nr.data || []; else out.err = true;
     } catch (e) { out.err = true; }
     try { var rr = await fetchAll(function () { return sb.from('note_replies').select('obs_id').order('obs_id'); }); if (rr && !rr.error) { out.replies = {}; (rr.data || []).forEach(function (x) { out.replies[String(x.obs_id)] = 1; }); } } catch (e) {}
+    out.evals = [];
+    if (iCan('review') || iCan('evaluations')) { try { var er = await fetchAll(function () { return sb.from('evaluations').select('id,coach_name,ref_name,game_id,game_date,purpose,status,report_status,updated_at').order('updated_at', { ascending: false }); }); if (er && !er.error) out.evals = er.data || []; } catch (e) {} }
     if (!S.clips) { try { await loadClips(); } catch (e) {} }
     if (!S.marks) {
       S.marks = { academy: {}, signin: {}, ok: false };
@@ -2798,7 +2801,8 @@
       var g = gi[String(n.game_id)], b = rcBody(n), ck = key(n.observer), uniq = ck + '|' + n.game_id + '|' + (b.crew ? b.text : n.id);
       var o = offs[key(n.ref_name)]; if (!o) o = offs[key(n.ref_name)] = { name: n.ref_name, games: [], notes: [], from: {} };
       o.notes.push(n); o.from[ck] = 1;
-      var c = coaches[ck] = coaches[ck] || { name: n.observer, role: n.rater_role || '', uniq: {}, games: {}, refs: {}, own: 0, rows: 0 };
+      var c = coaches[ck] = coaches[ck] || { name: n.observer, role: n.rater_role || '', uniq: {}, games: {}, refs: {}, own: 0, rows: 0, list: [] };
+      c.list.push(n);
       if (!c.role && n.rater_role) c.role = n.rater_role;
       c.uniq[uniq] = 1; c.games[String(n.game_id)] = 1; c.refs[key(n.ref_name)] = 1; c.rows++; if (!String(n.cleaned_note || '').trim()) c.own++;
       var date = g ? g.date : String(n.created_at || '').slice(0, 10), dd = days[date] = days[date] || { date: date, games: 0, noted: {}, notes: {}, coaches: {} };
@@ -2836,12 +2840,30 @@
       }).join('') +
       (loose.length ? '<div class="pad hint" style="padding-top:16px;font-weight:700">' + esc(t('rcOtherNotes')) + '</div><div class="fbgame">' + noteCards(loose) + '</div>' : '');
   }
-  function rcCoach(I, ck) {
+  // A coach's review: the numbers, then every note they wrote, by day and
+  // game. A whole-crew note shows once with everyone it went to.
+  function rcCoach(I, ck, title) {
     var c = I.coaches[ck]; if (!c) return '';
-    var n = Object.keys(c.uniq).length;
-    return '<div class="pad" style="padding-top:14px"><div class="disp h2" style="padding:0">' + esc(t('rcYourCoaching')) + '</div></div>' +
+    var n = Object.keys(c.uniq).length, byDate = {}, dates = [];
+    c.list.forEach(function (x) {
+      var g = I.gi[String(x.game_id)], d = g ? g.date : String(x.created_at || '').slice(0, 10), b = rcBody(x), u = b.crew ? 'c|' + x.game_id + '|' + b.text : 'n|' + x.id;
+      if (!byDate[d]) { byDate[d] = { games: {}, order: [] }; dates.push(d); }
+      var G = byDate[d], gk = String(x.game_id);
+      if (!G.games[gk]) { G.games[gk] = { g: g, items: {}, order: [] }; G.order.push(gk); }
+      var it = G.games[gk].items[u]; if (!it) { it = G.games[gk].items[u] = { text: b.text, crew: b.crew, to: [] }; G.games[gk].order.push(u); }
+      it.to.push(x.ref_name);
+    });
+    var posOf = function (g, name) { var k = g ? ['cr', 'ar1', 'ar2', 'fourth'].filter(function (q) { return key(g[q]) === key(name); })[0] : ''; return k ? t('role.' + k) : ''; };
+    return '<div class="pad" style="padding-top:14px"><div class="disp h2" style="padding:0">' + esc(title || t('rcYourCoaching')) + '</div>' + (title && c.role ? '<div class="lead">' + esc(c.role) + '</div>' : '') + '</div>' +
       '<div class="stats">' + rcStat(n, t('rcNotesWrote')) + rcStat(Object.keys(c.games).length, t('rcGames')) + rcStat(Object.keys(c.refs).length, t('rcOfficials')) + '</div>' +
-      '<div class="pad" style="padding-top:10px"><a class="linkbtn" href="#coach/notes">' + esc(t('myNotes')) + '</a></div>';
+      dates.sort().map(function (d) {
+        var G = byDate[d];
+        return '<div class="pad hint" style="padding-top:16px;font-weight:700">' + esc(dayLong(d)) + '</div>' + G.order.map(function (gk) {
+          var X = G.games[gk], g = X.g;
+          return '<div class="fbgame"><div class="fbgame-h">' + esc(g ? [clock(g.kickoff), g.field || '', (g.home || '') + ' v ' + (g.away || '')].filter(Boolean).join(' · ') : t('rcOtherNotes')) + '</div>' +
+            X.order.map(function (u) { var it = X.items[u]; return '<div class="note fbcoach"><div class="fbcoach-h"><b>' + (it.crew ? esc(t('wholeCrew')) : markName(it.to[0])) + '</b><span>' + esc(it.crew ? it.to.join(', ') : posOf(g, it.to[0])) + '</span></div><div class="fbitem"><div class="fbtext">' + esc(it.text || t('noteNoText')) + '</div></div></div>'; }).join('') + '</div>';
+        }).join('');
+      }).join('');
   }
   function rcEvent(I) {
     var D = RC.data, offK = Object.keys(I.offs).filter(function (k) { return I.offs[k].games.length; }), coachK = Object.keys(I.coaches);
@@ -2859,16 +2881,20 @@
       (signed != null ? '<div class="pad hint" style="padding-top:10px">' + esc(t('rcSignedIn').replace('{n}', signed).replace('{m}', offK.length)) + '</div>' : '') +
       '<div class="pad hint" style="padding-top:8px">' + esc(t('rcCountNote')) + '</div>' +
       '<div style="margin-top:14px">' + fold('rc-days', t('rcByDay'), I.days.length, '<div style="padding:0 20px 14px">' + I.days.map(function (d) { return '<div class="jotgrp"><b>' + esc(dayLong(d.date)) + '</b><div class="hint">' + esc(t('rcDayLine').replace('{g}', d.games).replace('{w}', Object.keys(d.noted).length).replace('{n}', Object.keys(d.notes).length).replace('{c}', Object.keys(d.coaches).length)) + '</div></div>'; }).join('') + '</div>', true) +
-      fold('rc-coaches', t('rcByCoach'), coachK.length, '<div style="padding:0 20px 14px">' + coachK.sort(function (a, b) { return Object.keys(I.coaches[b].uniq).length - Object.keys(I.coaches[a].uniq).length || I.coaches[a].name.localeCompare(I.coaches[b].name); }).map(function (k) { var c = I.coaches[k]; return '<div class="jotgrp"><div><b>' + esc(c.name) + '</b>' + (c.role ? ' <span class="hint">' + esc(c.role) + '</span>' : '') + '</div><div class="hint">' + esc(t('rcCoachLine').replace('{n}', Object.keys(c.uniq).length).replace('{g}', Object.keys(c.games).length).replace('{r}', Object.keys(c.refs).length).replace('{o}', c.rows ? Math.round(100 * c.own / c.rows) : 0).replace('{p}', c.rows ? 100 - Math.round(100 * c.own / c.rows) : 0)) + '</div></div>'; }).join('') + '</div>', true) +
+      fold('rc-coaches', t('rcByCoach'), coachK.length, '<div style="padding:0 20px 14px">' + coachK.sort(function (a, b) { return Object.keys(I.coaches[b].uniq).length - Object.keys(I.coaches[a].uniq).length || I.coaches[a].name.localeCompare(I.coaches[b].name); }).map(function (k) { var c = I.coaches[k]; return line('#recap/coach/' + encodeURIComponent(c.name), esc(c.name) + (c.role ? ' <span class="hint" style="font-weight:400">' + esc(c.role) + '</span>' : ''), t('rcCoachLine').replace('{n}', Object.keys(c.uniq).length).replace('{g}', Object.keys(c.games).length).replace('{r}', Object.keys(c.refs).length).replace('{o}', c.rows ? Math.round(100 * c.own / c.rows) : 0).replace('{p}', c.rows ? 100 - Math.round(100 * c.own / c.rows) : 0)); }).join('') + '</div>', true) +
       fold('rc-offs', t('rcByOfficial'), got.length, '<div style="padding:0 20px 14px"><div class="hint" style="padding-bottom:8px">' + esc(t('rcTapOfficial')) + '</div>' + byNotes.filter(function (k) { return I.offs[k].notes.length; }).map(offRow).join('') + '</div>', false) +
-      fold('rc-none', t('rcNoFeedback'), none.length, '<div style="padding:0 20px 14px">' + (none.length ? none.map(offRow).join('') : '<div class="hint">' + esc(t('rcNoneLeft')) + '</div>') + '</div>', false) + '</div>';
+      fold('rc-none', t('rcNoFeedback'), none.length, '<div style="padding:0 20px 14px">' + (none.length ? none.map(offRow).join('') : '<div class="hint">' + esc(t('rcNoneLeft')) + '</div>') + '</div>', false) +
+      ((D.evals || []).length ? fold('rc-evals', t('rcEvals'), D.evals.length, '<div style="padding:0 20px 14px">' + D.evals.map(function (e) { return line('#eval/' + encodeURIComponent(e.id), esc(e.ref_name || ''), [e.game_date ? dayLong(e.game_date) : '', e.purpose || '', t('rcEvalBy') + ' ' + (e.coach_name || ''), t(e.status === 'complete' ? 'rcEvalDone' : 'rcEvalOpen')].filter(Boolean).join(' · ')); }).join('') + '</div>', false) : '') + '</div>';
   }
   function renderRecap(who) {
     var el = $('recapBody'); if (!el) return;
     if (!RC.data) { el.innerHTML = '<div class="card"><div class="hint">' + esc(t('loadingReview')) + '</div></div>'; return; }
     var I = rcIndex(), admin = rcAdmin(), html = '', back = $('recapBack');
     if (back) back.setAttribute('href', who ? '#recap' : '#day');
-    if (who) {
+    if (who && who.indexOf('coach/') === 0) {
+      var cn = who.slice(6);
+      html = rcCoach(I, key(cn), cn) || '<div class="card"><div class="hint">' + esc(t('rcNothing')) + '</div></div>';
+    } else if (who) {
       html = rcPerson(I, [key(who)], who) || '<div class="card"><div class="hint">' + esc(t('rcNothing')) + '</div></div>';
     } else {
       var mine = rcPerson(I, S.me.nameKeys || [], S.me.first_name + ' ' + S.me.last_name), coach = iCan('coaching') ? rcCoach(I, key(S.me.first_name + ' ' + S.me.last_name)) : '';
