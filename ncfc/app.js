@@ -1,4 +1,5 @@
 // app.js · visitRaleigh.com Boys College Showcase referee hub (fork of the Colorado Referees Hub) · 2026-12-08 (d: quick feedback and full evaluation as two clear doors, one note to the whole crew, what other coaches already said shown before you type, a personal welcome note, 198; b: the tournament rules card on Your day, config rulesPage; a: lean mode, config lean: only the next game, the crew, coaching feedback and, for coaches, Coaching and the Evaluator; the sign-in is kept under its own key per org) · 2026-12-01 (a: the leaderboard list follows the staff-only rule from 163; the referee keeps their own rank line)
+// 2026-12-15 (a: from the Hub's own error log: a cleanup that comes back after the coach has left the game screen stops quietly instead of raising an error; the person card on People is brought back before any list is rewritten; the session search on Referee Development keeps its own box)
 // 2026-12-14 (b: Showcase: the review says how many officials have a sign-in address on file, which is what that count always was, not how many signed in; evaluations at an event carry no payment or days-left pills; a: Showcase Tournament in review: a coach's review lists every note they wrote, by day and game; an administrator opens any coach's review from By coach and sees the formal evaluations written at the event)
 // 2026-12-13 (e: Showcase: Tournament in review (#recap), the whole event for an administrator and each official's own; a photo of handwritten notes is read into drafts on the game screen (needs the note-photo function, says so until it is deployed); a sign-in code that hits a clock mismatch is asked for again by itself, and a sign-in whose record could not be read says so and tries again instead of saying no record carries the email; d: Showcase film room: a coach adds film clips (a label and a link to the film) for one official on a game; the referee finds theirs at the top of Notes; needs 239, hidden until it has run; c: Showcase Coaching: the day picker shows every day of the event, past days included; Find a referee lists every game an official has worked here by day, with kickoff, field and position, each opening the game; b: My notes, editing a published note: Clean what I wrote again runs the current cleanup on the coach's original words and puts the result in the edit box to check and save; nothing is saved until Save the change; a: Showcase Coaching, on a day with no field plan for the coach: academy games first (any game with an academy referee on the crew), in their time folds, then every other game)
 // 2026-12-12 (b: version number only, to match the number given to the coaches this morning; no change to how anything works)
@@ -25,7 +26,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.14-b';
+  var VERSION = '2026.12.15-a';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-' + C.org + '-auth' } });
   if (C.lean) document.documentElement.classList.add('lean');
@@ -3590,6 +3591,7 @@
         else if (d && d.status === 'garbled') garbled = true;
         else if (d && d.status === 'review') held = String(d.reason || '') || ' ';
       } catch (eC) {}
+      if (!$('cleanBox') || !document.body.contains(cb)) return;   // the coach left this screen while the cleanup ran
       cb.disabled = false; cb.textContent = t('cleanBtn');
       if (!out) { m0.hidden = false; m0.className = 'msg bad'; m0.textContent = held ? t('cleanHeld') + (held.trim() ? ' ' + held.trim() : '') : t(garbled ? 'cleanGarbled' : 'cleanFail'); return; }
       DR.ai = out;
@@ -4267,10 +4269,10 @@
     if (CC.tab === 'ceu' && CC.ceuS) {
       var cs2 = CC.ceuS;
       var keep = function () { var g = function (id) { var e2 = $(id); return e2 ? e2.value : null; }; var v; v = g('csDate'); if (v != null) cs2.date = v; v = g('csTitle'); if (v != null) cs2.title = v; v = g('csCat'); if (v != null) cs2.cat = v; v = g('csUnits'); if (v != null) cs2.units = v; v = g('csNotes'); if (v != null) cs2.notes = v; };
-      var cq = $('csQ');
-      if (cq) {
+      var csq = $('csQ');
+      if (csq) {
         var ct2 = null;
-        cq.oninput = function () { clearTimeout(ct2); ct2 = setTimeout(async function () { keep(); cs2.q = cq.value.trim(); if (cs2.q.length < 2) { cs2.cand = null; renderCenter(); return; } var r2 = await sb.rpc('ceu_find', { p_q: cs2.q }); cs2.cand = r2.data || []; renderCenter(); var n2 = $('csQ'); if (n2) { n2.focus(); n2.setSelectionRange(n2.value.length, n2.value.length); } }, 350); };
+        csq.oninput = function () { clearTimeout(ct2); ct2 = setTimeout(async function () { keep(); cs2.q = csq.value.trim(); if (cs2.q.length < 2) { cs2.cand = null; renderCenter(); return; } var r2 = await sb.rpc('ceu_find', { p_q: cs2.q }); cs2.cand = r2.data || []; renderCenter(); var n2 = $('csQ'); if (n2) { n2.focus(); n2.setSelectionRange(n2.value.length, n2.value.length); } }, 350); };
       }
       $('centerBody').querySelectorAll('[data-ceu-sel]').forEach(function (b) { b.onclick = function () { keep(); var id2 = parseInt(b.getAttribute('data-ceu-sel'), 10); var p2 = (cs2.cand || []).filter(function (x) { return x.id === id2; })[0]; if (p2 && !cs2.sel.some(function (x) { return x.id === id2; })) cs2.sel.push(p2); cs2.q = ''; cs2.cand = null; renderCenter(); }; });
       $('centerBody').querySelectorAll('[data-ceu-unsel]').forEach(function (b) { b.onclick = function () { keep(); cs2.sel.splice(parseInt(b.getAttribute('data-ceu-unsel'), 10), 1); renderCenter(); }; });
@@ -4887,7 +4889,7 @@
     await loadCatalog();
     // The card belongs under the tapped name, not at the bottom of a
     // long result list.
-    var card = $('personCard'), row = $('peopleResults').querySelector('[data-person="' + p.id + '"]');
+    var card = personCardHome(), row = $('peopleResults').querySelector('[data-person="' + p.id + '"]');
     if (card && row) row.insertAdjacentElement('afterend', card);
     renderPerson();
   }
@@ -4918,7 +4920,18 @@
     var inp = function (id, v, ph, type) { return '<input id="' + id + '" type="' + (type || 'text') + '" value="' + esc(v) + '" placeholder="' + esc(ph) + '" style="font:inherit;width:100%;padding:10px;border:1px solid var(--muted);border-radius:8px;background:var(--surface);color:var(--ink)">'; };
     return '<div class="card" style="gap:8px"><b>' + esc(t('addPerson')) + '</b><div class="hint">' + esc(t('addPersonHint')) + '</div><div class="grid2">' + inp('apFirst', first, t('firstName')) + inp('apLast', last, t('lastName')) + '</div>' + inp('apEmail', '', t('emailLabel'), 'email') + inp('apCity', '', t('cityLabel')) + '<button class="btn outline" id="addPersonBtn">' + esc(t('addPersonGo')) + '</button><div class="msg" id="apMsg" hidden></div></div>';
   }
+  // The person card lives after the results list, but an open card is
+  // moved under the tapped row inside that list. Before the list is
+  // rewritten the card is brought home, or made again if a rewrite took it.
+  function personCardHome() {
+    var ph = $('peopleResults'), c = $('personCard');
+    if (!ph) return c;
+    if (!c) { c = document.createElement('div'); c.id = 'personCard'; }
+    if (c.previousElementSibling !== ph) ph.insertAdjacentElement('afterend', c);
+    return c;
+  }
   function renderPerson() {
+    if (!$('personCard') && !personCardHome()) return;
     var p = PP.person; if (!p) { $('personCard').innerHTML = ''; return; }
     var byCode = {}; PP.catalog.forEach(function (c) { byCode[c.code] = c; });
     var lc = PP.held.filter(function (h) { return h.source !== 'manual'; }), co = PP.held.filter(function (h) { return h.source === 'manual'; });
@@ -5915,7 +5928,7 @@
     if (REG.batch >= nb) REG.batch = 0;
     var chip = function (k, label, n) { return '<button class="chip-btn small' + (REG.filter === k ? ' on' : '') + '" data-reg-f="' + k + '">' + esc(label) + ' ' + n + '</button>'; };
     var all = REG.rows, cnt = function (fn) { return all.filter(fn).length; };
-    $('personCard').innerHTML = '';
+    personCardHome().innerHTML = '';
     $('peopleResults').innerHTML = '<div class="pad" style="padding-top:12px"><div class="chips"><button class="chip-btn small' + (!REG.lapsed ? ' on' : '') + '" data-reg-mode="next">' + esc(t('regModeNext').replace('{y}', regSeason())) + '</button><button class="chip-btn small' + (REG.lapsed ? ' on' : '') + '" data-reg-mode="lapsed">' + esc(t('regModeLapsed').replace('{y}', regSeason() - 1)) + '</button></div>' +
       '<div class="disp" style="font-size:30px;margin-top:10px">' + esc((REG.lapsed ? t('regLapsedTitle') : t('regListTitle')).replace('{y}', REG.season)) + '</div><div class="disp" style="font-size:44px;color:var(--red)">' + fmtN(all.length) + '</div><div class="hint">' + esc((REG.lapsed ? t('regLapsedLead') : t('regListLead')).replace('{prev}', REG.season - 1).replace('{y}', REG.season)) + '</div>' +
       '<div class="chips" style="margin-top:8px">' + chip('all', t('regAll'), all.length) + chip('first', t('regFirstYear'), cnt(function (p) { return p.first_year; })) + chip('u18', t('regU18'), cnt(function (p) { return p.age_band === 'u18'; })) + chip('20_24', t('reg2024'), cnt(function (p) { return p.age_band === '20_24'; })) + chip('upgrade', t('regUpgrade'), cnt(function (p) { return p.level !== 'grassroots'; })) + '</div></div>' +
@@ -5938,7 +5951,7 @@
     var all = {}; STAFF.rows.forEach(function (p) { (p.titles || []).forEach(function (x) { all[x.label] = (all[x.label] || 0) + 1; }); });
     var labels = Object.keys(all).sort(function (a, b) { return all[b] - all[a]; });
     var rows = STAFF.rows.filter(function (p) { return !STAFF.filter || (p.titles || []).some(function (x) { return x.label === STAFF.filter; }); });
-    $('personCard').innerHTML = '';
+    personCardHome().innerHTML = '';
     $('peopleResults').innerHTML = '<div class="pad" style="padding-top:12px"><div class="disp" style="font-size:30px">' + esc(t('staffTitle')) + ' ' + rows.length + '</div><div class="hint">' + esc(t('staffLead')) + '</div><div style="margin-top:10px"><select id="staffSel" style="font:inherit;width:100%;padding:12px;border:2px solid var(--navy);border-radius:8px;background:var(--surface);color:var(--ink)"><option value="">' + esc(t('staffAllTitles')) + ' (' + STAFF.rows.length + ')</option>' + labels.map(function (l) { return '<option value="' + esc(l) + '"' + (STAFF.filter === l ? ' selected' : '') + '>' + esc(l) + ' (' + all[l] + ')</option>'; }).join('') + '</select></div></div>' +
       '<div class="pad">' + rows.map(function (p) {
         return '<div class="rowline" style="align-items:flex-start"><div><a class="refname" href="#" data-open-person="' + p.id + '"><b>' + esc(p.first_name + ' ' + p.last_name) + '</b></a>' + (p.city ? ' <span class="hint">' + esc(p.city) + '</span>' : '') + '<br>' + (p.titles || []).map(function (x) { return '<span class="pill' + (x.source === 'manual' ? ' ok' : '') + '" style="margin:4px 4px 0 0">' + esc(x.label) + '</span>'; }).join('') + '</div></div>';
@@ -5951,7 +5964,7 @@
   var LINK = { rows: null, pick: null, suggest: [], sort: 'az' };
   async function renderLinks() {
     if (!LINK.rows) { busy(true); var r = await sb.rpc('unlinked_names'); busy(false); LINK.rows = r.data || []; }
-    $('personCard').innerHTML = '';
+    personCardHome().innerHTML = '';
     var rows = LINK.rows.slice();
     if (LINK.sort === 'az') rows.sort(function (a, b) { return a.name_key < b.name_key ? -1 : a.name_key > b.name_key ? 1 : 0; });
     else if (LINK.sort === 'notes') rows.sort(function (a, b) { return (b.notes || 0) - (a.notes || 0) || (b.games || 0) - (a.games || 0); });
@@ -6514,7 +6527,7 @@
     if (h === 'eod') { if (!canEod()) { location.hash = '#day'; return; } $('eodBody').innerHTML = '<div class="card"><div class="hint">' + esc(t('loadingReview')) + '</div></div>'; show('s-eod'); loadEod().then(renderEod).catch(function (e) { $('eodBody').innerHTML = '<div class="msg bad">' + esc(t('reviewFailed') + ' ' + (e && e.message || '')) + '</div>'; }); return; }
     if (h === 'assign') { if (!iCan('assigning')) { location.hash = '#day'; return; } $('assignBody').innerHTML = '<div class="card"><div class="hint">' + esc(t('loadingReview')) + '</div></div>'; show('s-assign'); loadAssign().then(renderAssign).catch(function (e) { $('assignBody').innerHTML = '<div class="msg bad">' + esc(t('reviewFailed') + ' ' + (e && e.message || '')) + '</div>'; }); return; }
     if (h === 'setup') { if (!iCan('setup')) { location.hash = '#day'; return; } $('setupBody').innerHTML = '<div class="card"><div class="hint">' + esc(t('loadingReview')) + '</div></div>'; show('s-setup'); SU.ev = null; loadSetup().then(renderSetup).catch(function (e) { $('setupBody').innerHTML = '<div class="msg bad">' + esc(t('reviewFailed') + ' ' + (e && e.message || '')) + '</div>'; }); return; }
-    if (h === 'people') { if (!iCan('people')) { location.hash = '#day'; return; } show('s-people'); PP.person = null; $('personCard').innerHTML = ''; renderPeople(); setTimeout(function () { $('peopleQ').focus(); }, 50); return; }
+    if (h === 'people') { if (!iCan('people')) { location.hash = '#day'; return; } show('s-people'); PP.person = null; personCardHome().innerHTML = ''; renderPeople(); setTimeout(function () { $('peopleQ').focus(); }, 50); return; }
     if (h === 'ops') { if (!iCan('command_center')) { location.hash = '#day'; return; } if (OPS.openStaff) { OPS.tab = 'staff'; OPS.openStaff = false; } $('opsBody').innerHTML = '<div class="card"><div class="hint">' + esc(t('loadingReview')) + '</div></div>'; show('s-ops'); loadOps().then(renderOps).catch(function (e) { $('opsBody').innerHTML = '<div class="msg bad">' + esc(t('reviewFailed') + ' ' + (e && e.message || '')) + '</div>'; }); return; }
     if (h === 'state') { if (!iCan('state_view')) { location.hash = '#day'; return; } $('stateBody').innerHTML = '<div class="card"><div class="hint">' + esc(t('loadingReview')) + '</div></div>'; show('s-state'); loadState().then(renderState).catch(function (e) { $('stateBody').innerHTML = '<div class="msg bad">' + esc(t('reviewFailed') + ' ' + (e && e.message || '')) + '</div>'; }); return; }
     if (h === 'center/evals') { CC.tab = 'evals'; h = 'center'; }
