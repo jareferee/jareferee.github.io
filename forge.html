@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- forge.html · State Forge · 2026-11-14
+<!-- forge.html · State Forge · 2026-12-21
+     (21 Dec: moved here from the Colorado Hub. Every number is made up,
+     Colorado's too. Not listed by search engines.)
      The pitch instrument: pick a state, or type one in, and watch the Hub
      wear its colors. Standalone; touches nothing in the app. The point it
      makes is true: a state is a config file, six colors and a crest, and
@@ -9,6 +11,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>State Forge</title>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
@@ -127,7 +130,7 @@ footer { margin-top: 40px; border-top: 1px solid var(--benchline); padding-top: 
         </div>
         <div class="pbody" id="pbody"></div>
         <div class="ptabs" id="ptabs"></div>
-        <div class="pfoot"><span class="ver">v2026.11.14-b</span></div>
+        <div class="pfoot"><span class="ver">v2026.12.21-a</span></div>
       </div>
       <div class="stageline" data-b="sample"></div>
     </div>
@@ -135,7 +138,7 @@ footer { margin-top: 40px; border-top: 1px solid var(--benchline); padding-top: 
 
   <footer>
     <span data-b="foot"></span>
-    <span class="ver">forge.html · v2026.11.14-b</span>
+    <span class="ver">forge.html · v2026.12.21-a</span>
   </footer>
 </div>
 
@@ -201,7 +204,7 @@ footer { margin-top: 40px; border-top: 1px solid var(--benchline); padding-top: 
 
   // ── The states. Colorado is the live reference; Hawaii is the running sandbox. ──
   var PRESETS = [
-    { id: 'co', name: 'Colorado Referees', init: 'CO', p: '#1B2F55', a: '#C8921A', alt: '#F5C842', tag: { en: 'live', es: 'en vivo' }, n: [845, 132, 611],
+    { id: 'co', name: 'Colorado Referees', init: 'CO', p: '#1B2F55', a: '#C8921A', alt: '#F5C842', tag: { en: 'live', es: 'en vivo' }, n: [2380, 1540, 520],
       logo: 'assets/co-referee-program.png' },
     { id: 'hi', name: 'Hawaii Referees', init: 'HI', p: '#12757E', a: '#E5457A', alt: '#F27BA3', tag: { en: 'sandbox', es: 'sandbox' }, n: [486, 301, 112] },
     { id: 'ga', name: 'Georgia Referees', init: 'GA', p: '#213B63', a: '#D9242F', act: '#D9242F', n: [3120, 2204, 648],
