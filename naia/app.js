@@ -18,7 +18,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.30-a';
+  var VERSION = '2026.12.30-b';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey);
   // Unexpected client errors report themselves (135); five per page
@@ -4033,7 +4033,7 @@
     PP.q = q;
     if (q.length < 2) { PP.results = []; renderPeople(); return; }
     var parts = q.split(/\s+/).filter(Boolean);
-    var query = sb.from('people').select('id,first_name,last_name,city,email').limit(20);
+    var query = sb.from('people').select('id,first_name,last_name,city').limit(20);
     // Josh finds Joshua, Duhl Josh finds Joshua Duhl, mid-name pieces match.
     var tok = function (v) { return String(v).replace(/[,()]/g, ' ').trim(); };
     if (parts.length >= 2) {
@@ -4046,6 +4046,8 @@
     busy(true); var r = await query.order('last_name').order('first_name'); busy(false);
     if (PP.q !== q) return;
     PP.results = r.data || [];
+    // Emails come back only for those who may see them (283).
+    if (PP.results.length) { var pid = PP.results.map(function (x) { return x.id; }), er = await sb.rpc('people_emails', { p_ids: pid }), el = er.error ? null : er.data; if (!el) { er = await sb.from('people').select('id,email').in('id', pid); el = er.data; } (el || []).forEach(function (e) { PP.results.forEach(function (x) { if (x.id === e.id) x.email = e.email; }); }); }
     // Who is under 18 comes back as a yes or no; no birth date is read (282).
     if (PP.results.length) { var mr = await sb.rpc('people_minors', { p_ids: PP.results.map(function (x) { return x.id; }) }); if (!mr.error) PP.results.forEach(function (x) { x.minor = (mr.data || []).map(String).indexOf(String(x.id)) >= 0; }); if (PP.q !== q) return; }
     renderPeople();
