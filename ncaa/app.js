@@ -18,7 +18,7 @@
 (function () {
   'use strict';
   // The version. Goes up with every change to any file in this folder.
-  var VERSION = '2026.12.10-a';
+  var VERSION = '2026.12.30-a';
   var C = window.HUB, L = window.LANG;
   var sb = window.supabase.createClient(C.supabaseUrl, C.publishableKey, { auth: { storageKey: 'sb-ncaa-auth' } });
   // Unexpected client errors report themselves (135); five per page
@@ -4033,7 +4033,7 @@
     PP.q = q;
     if (q.length < 2) { PP.results = []; renderPeople(); return; }
     var parts = q.split(/\s+/).filter(Boolean);
-    var query = sb.from('people').select('id,first_name,last_name,city,dob,email').limit(20);
+    var query = sb.from('people').select('id,first_name,last_name,city,email').limit(20);
     // Josh finds Joshua, Duhl Josh finds Joshua Duhl, mid-name pieces match.
     var tok = function (v) { return String(v).replace(/[,()]/g, ' ').trim(); };
     if (parts.length >= 2) {
@@ -4046,6 +4046,8 @@
     busy(true); var r = await query.order('last_name').order('first_name'); busy(false);
     if (PP.q !== q) return;
     PP.results = r.data || [];
+    // Who is under 18 comes back as a yes or no; no birth date is read (282).
+    if (PP.results.length) { var mr = await sb.rpc('people_minors', { p_ids: PP.results.map(function (x) { return x.id; }) }); if (!mr.error) PP.results.forEach(function (x) { x.minor = (mr.data || []).map(String).indexOf(String(x.id)) >= 0; }); if (PP.q !== q) return; }
     renderPeople();
   }
   async function openPerson(id) {
@@ -4095,7 +4097,7 @@
     var byCode = {}; PP.catalog.forEach(function (c) { byCode[c.code] = c; });
     var lc = PP.held.filter(function (h) { return h.source !== 'manual'; }), co = PP.held.filter(function (h) { return h.source === 'manual'; });
     var givable = PP.catalog.filter(function (c) { return !c.from_license.length && !co.some(function (h) { return h.title_code === c.code; }); });
-    var minor = p.dob && new Date(p.dob) > new Date(Date.now() - 18 * 365.25 * 86400000);
+    var minor = !!p.minor;
     $('personCard').innerHTML = '<div class="card" style="gap:10px"><div><div class="disp" style="font-size:32px">' + esc(p.first_name + ' ' + p.last_name) + '</div><div class="hint">' + esc(p.city || '') + (minor ? ', ' + esc(t('greenBadge')) : '') + '</div></div>' +
       '<div><div class="hint" style="font-weight:700">' + esc(t('lcTitles')) + '</div><div>' + (lc.length ? lc.map(function (h) { return '<span class="pill" style="margin:4px 4px 0 0">' + esc(byCode[h.title_code] ? byCode[h.title_code].label : h.title_code) + '</span>'; }).join('') : '<span class="hint">' + esc(t('noneYet')) + '</span>') + '</div></div>' +
       '<div><div class="hint" style="font-weight:700">' + esc(t('coTitles')) + '</div><div>' + (co.length ? co.map(function (h) { return '<span class="pill ok" style="margin:4px 4px 0 0">' + esc(byCode[h.title_code] ? byCode[h.title_code].label : h.title_code) + ' <button class="linkbtn" style="display:inline;min-height:0;padding:0 0 0 6px;color:inherit" data-take="' + esc(h.title_code) + '">' + esc(t('remove')) + '</button></span>'; }).join('') : '<span class="hint">' + esc(t('noneYet')) + '</span>') + '</div></div>' +
@@ -4890,7 +4892,7 @@
     busy(false);
     var c = card.data;
     var contact = !ct ? '' : '<div class="card" style="gap:6px;border-color:var(--gold)"><b>' + esc(t('contactTitle')) + (ct.minor ? ' <span class="pill">' + esc(t('contactMinor')) + '</span>' : '') + '</b>' +
-      (ct.phone ? '<div class="actions" style="padding:0"><a class="btn primary" href="sms:' + esc(String(ct.phone).replace(/[^\d+]/g, '')) + '?&body=' + encodeURIComponent(t('smsBody').replace('{venue}', REF.venue || '').replace('{who}', S.me.first_name)) + '">' + esc(t('contactText')) + '</a><a class="btn outline" href="tel:' + esc(String(ct.phone).replace(/[^\d+]/g, '')) + '">' + esc(t('contactCall')) + '</a></div><div class="hint">' + esc(ct.phone) + '</div>' : '<div class="hint">' + esc(t('contactNoPhone')) + '</div>') +
+      (ct.phone ? '<div class="actions" style="padding:0"><a class="btn primary" href="sms:' + esc(String(ct.phone).replace(/[^\d+]/g, '')) + '?&body=' + encodeURIComponent(t('smsBody').replace('{venue}', REF.venue || '').replace('{who}', S.me.first_name)) + '">' + esc(t('contactText')) + '</a><a class="btn outline" href="tel:' + esc(String(ct.phone).replace(/[^\d+]/g, '')) + '">' + esc(t('contactCall')) + '</a></div><div class="hint">' + esc(ct.phone) + '</div>' : '<div class="hint">' + esc(iCan('private') ? t('contactNoPhone') : S.lang === 'es' ? 'El teléfono y el correo son privados.' : 'Phone and email are private.') + '</div>') +
       (ct.email ? '<div class="hint"><a href="mailto:' + esc(ct.email) + '">' + esc(ct.email) + '</a></div>' : '') +
       (ct.guardian_email ? '<div class="hint">' + esc(t('contactGuardian')) + ' <a href="mailto:' + esc(ct.guardian_email) + '">' + esc(ct.guardian_email) + '</a></div>' : '') +
       (ct.minor ? '<div class="hint" style="color:var(--red);font-weight:700">' + esc(t('contactMinorRule')) + '</div>' : '') + opsTextHtml(ct) + '</div>';
